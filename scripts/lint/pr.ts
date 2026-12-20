@@ -58,7 +58,7 @@ if (values.github) {
 if (branch === 'main') issues.push('pull requests must come from a feature branch, not main');
 else if (branch !== undefined) issues.push(...lintBranchName(branch));
 
-issues.push(...lintPrTitle(title), ...lintPrBody(body, template, { title }));
+issues.push(...lintPrTitle(title), ...lintPrBody(body, template));
 if (issues.length) {
   console.error(formatIssues('pull request', issues));
   process.exit(1);
