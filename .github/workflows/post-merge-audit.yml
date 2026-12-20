@@ -32,3 +32,5 @@ jobs:
           AFTER: ${{ github.event.after }}
       - name: Skill provenance, licenses and catalog
         run: node scripts/lint/catalog.ts --check
+      - name: Agent manifests
+        run: node scripts/lint/manifests.ts --check

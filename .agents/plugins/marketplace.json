@@ -1,0 +1,20 @@
+{
+  "name": "supernova",
+  "interface": {
+    "displayName": "supernova"
+  },
+  "plugins": [
+    {
+      "name": "stardust",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

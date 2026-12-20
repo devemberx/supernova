@@ -40,3 +40,5 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
       - name: Skill provenance, licenses and catalog
         run: node scripts/lint/catalog.ts --check --root pr
+      - name: Agent manifests
+        run: node scripts/lint/manifests.ts --check --root pr
