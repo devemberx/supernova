@@ -91,20 +91,30 @@ node scripts/lint/pr.ts --title "feat(docs): add unslop skill" --body-file pr.md
 
 ## Vendored skills
 
-Put each skill in `plugins/<bundle>/skills/<skill>/`. Keep the upstream license file next to `SKILL.md`, and add an `UPSTREAM.json`:
+Put each skill in `plugins/<bundle>/skills/<skill>/`, and keep the upstream license file next to `SKILL.md`. Record where every skill in the bundle comes from in `plugins/<bundle>/sources.json`, keyed by the skill folder name:
 
 ```json
 {
-  "url": "https://github.com/cursor/plugins",
-  "commit": "<full commit sha>",
-  "path": "pstack/skills/unslop",
-  "license": "MIT",
-  "summary": "Cut AI tells from any writing."
+  "unslop": {
+    "url": "https://github.com/cursor/plugins",
+    "commit": "<full commit sha>",
+    "path": "pstack/skills/unslop",
+    "license": "MIT",
+    "summary": "Cut AI tells from any writing.",
+    "patches": []
+  }
 }
 ```
 
+- Give every skill folder an entry, and remove the entry when you remove the folder.
 - Set `license` to one of these SPDX ids: `MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `0BSD`, or `CC-BY-4.0`.
 - Write `summary` yourself, as one English line of at most 80 characters. Do not copy the upstream `description`. It usually says when to trigger the skill, not what the skill does.
+- List each change you make to the upstream files in `patches`, as one English line of at most 100 characters. Leave it as `[]` when the files match the pinned commit.
+
+Add a skill in two steps, so the history shows what differs from upstream:
+
+1. A `feat(bundle/skill)` commit with the upstream files unchanged.
+2. A `patch(bundle/skill)` commit for each local change. The commit-msg hook and CI reject a `patch` commit when the skill has no entry in `patches`.
 
 ### Skill catalog
 
@@ -140,8 +150,8 @@ If a step fails, nothing is published. Delete the tag, fix the problem, and tag 
 |---|---|---|
 | Git hooks in `.githooks/` | on commit and push | commit messages, commits on `main`, pushes to `main`, and branch names. The pre-commit hook also regenerates `CATALOG.md`. |
 | Agent hook `scripts/hooks/guard.sh` | before each shell command and file edit in Claude Code and Codex | skipped hooks, git config that changes hooks or aliases, branch and tag names, pushes to `main`, `gh pr` and `gh release` commands, `gh api` writes and repository settings, merges of PRs that change the checks, and changes to the files that run the checks |
-| `.github/workflows/pr-checks.yml` | on every PR | every commit, the branch name, the PR title and body, skill licenses, and `CATALOG.md` |
-| `.github/workflows/post-merge-audit.yml` | on every push to `main` | every commit that reached `main`, skill licenses, and `CATALOG.md` |
+| `.github/workflows/pr-checks.yml` | on every PR | every commit, the branch name, the PR title and body, `patch` commits against `patches`, skill sources and licenses, and `CATALOG.md` |
+| `.github/workflows/post-merge-audit.yml` | on every push to `main` | every commit that reached `main`, skill sources and licenses, and `CATALOG.md` |
 | `.github/workflows/release.yml` | on every pushed `<bundle>@vX.Y.Z` tag | the tag, version and bump, tests and licenses, then publishes the release |
 
 The `main` ruleset requires the `PR checks` status check from `pr-checks.yml`. That workflow runs the checker from the base branch, so a change to `scripts/lint/` takes effect in CI only after it merges.

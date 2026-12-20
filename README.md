@@ -4,7 +4,7 @@ supernova bundles general-purpose skills from public repositories into small plu
 
 ## Skills
 
-[CATALOG.md](CATALOG.md) lists every skill, grouped by the repository it comes from. For each skill, it shows a summary, the bundle, the pinned upstream commit, whether the agent loads the skill on its own, and the license.
+[CATALOG.md](CATALOG.md) lists every skill, grouped by the repository it comes from. For each skill, it shows a summary, the bundle, the pinned upstream commit, whether the agent loads the skill on its own, what supernova changed in it, and the license.
 
 ## Contributing
 
