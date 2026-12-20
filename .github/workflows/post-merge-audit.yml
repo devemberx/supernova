@@ -22,7 +22,7 @@ jobs:
           node-version: 24
       - name: Commit messages
         run: |
-          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+          if [ -z "$(printf %s "$BEFORE" | tr -d 0)" ]; then
             node scripts/lint/commit-msg.ts --main --range "$AFTER"
           else
             node scripts/lint/commit-msg.ts --main --range "$BEFORE..$AFTER"
