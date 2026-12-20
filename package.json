@@ -8,6 +8,7 @@
   "scripts": {
     "setup": "git config core.hooksPath .githooks",
     "lint:commits": "node scripts/lint/commit-msg.ts --range origin/main..HEAD",
+    "catalog": "node scripts/lint/catalog.ts",
     "test": "node --test \"scripts/**/*.test.ts\""
   }
 }

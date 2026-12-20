@@ -19,9 +19,20 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$(git rev-parse --show-toplevel)/scripts/hooks/guard.sh\"",
+            "command": "root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo 'supernova: cannot find the repository root' >&2; exit 2; }; sh \"$root/scripts/hooks/guard.sh\" git",
             "timeout": 30,
             "statusMessage": "Checking git and gh against supernova rules"
+          }
+        ]
+      },
+      {
+        "matcher": "apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo 'supernova: cannot find the repository root' >&2; exit 2; }; sh \"$root/scripts/hooks/guard.sh\" files",
+            "timeout": 30,
+            "statusMessage": "Checking edits to harness files"
           }
         ]
       }

@@ -38,5 +38,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-      - name: Skill provenance and licenses
-        run: node scripts/lint/licenses.ts pr/plugins
+      - name: Skill provenance, licenses and catalog
+        run: node scripts/lint/catalog.ts --check --root pr

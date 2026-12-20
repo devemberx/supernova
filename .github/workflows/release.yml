@@ -1,0 +1,106 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '*@v[0-9]*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      bundle: ${{ steps.tag.outputs.bundle }}
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Read the tag
+        id: tag
+        run: |
+          bundle="${TAG%@v*}"
+          version="${TAG##*@v}"
+          case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          {
+            echo "bundle=$bundle"
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ github.ref_name }}
+      - name: Tag, version and version bump
+        run: node scripts/release/release.ts verify "$TAG"
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASED_TAGS_FROM: github
+      - name: Harness tests
+        run: npm test
+      - name: Skill provenance and licenses
+        run: node scripts/lint/licenses.ts plugins
+      - name: Release notes
+        run: node scripts/release/release.ts notes "$TAG" dist/notes.md
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASED_TAGS_FROM: github
+      - name: Package the bundle
+        run: |
+          mkdir -p dist
+          git archive --format=zip --prefix="$BUNDLE/" -o "dist/$BUNDLE-v$VERSION.zip" "$TAG:plugins/$BUNDLE"
+        env:
+          TAG: ${{ github.ref_name }}
+          BUNDLE: ${{ steps.tag.outputs.bundle }}
+          VERSION: ${{ steps.tag.outputs.version }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish release
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release
+          path: dist
+      - name: Create the GitHub release
+        run: |
+          flags=""
+          if [ "$PRERELEASE" = true ]; then flags="--prerelease --latest=false"; fi
+          gh release create "$TAG" "dist/$BUNDLE-v$VERSION.zip" \
+            --repo "$REPO" \
+            --verify-tag \
+            --title "$BUNDLE v$VERSION" \
+            --notes-file dist/notes.md \
+            $flags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          BUNDLE: ${{ needs.verify.outputs.bundle }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
