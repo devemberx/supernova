@@ -1,0 +1,13 @@
+{
+  "name": "supernova",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "setup": "git config core.hooksPath .githooks",
+    "lint:commits": "node scripts/lint/commit-msg.ts --range origin/main..HEAD",
+    "test": "node --test \"scripts/**/*.test.ts\""
+  }
+}
