@@ -14,7 +14,6 @@ export const COMMIT_TYPES = [
 ] as const;
 
 export const SKILL_SCOPE_TYPES = new Set(['sync', 'patch', 'remove']);
-export const VENDORING_TITLE_TYPES = new Set(['feat', 'sync']);
 
 export const ALLOWED_LICENSES = [
   'MIT',
@@ -29,7 +28,9 @@ export const ALLOWED_LICENSES = [
 export const MAX_HEADER_LENGTH = 72;
 export const MAX_PR_TITLE_LENGTH = 65;
 export const MAX_BODY_LINE_LENGTH = 100;
+export const MAX_BODY_LENGTH = 150;
 export const MAX_BRANCH_LENGTH = 50;
+export const MAX_SUMMARY_LENGTH = 400;
 
 const HEADER_RE = /^(?<type>[a-z]+)(?:\((?<scope>[^)]*)\))?(?<breaking>!)?: (?<subject>.*)$/;
 const BUNDLE_SCOPE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
@@ -40,10 +41,10 @@ const TRAILER_RE = /^[A-Za-z][A-Za-z0-9-]*: \S/;
 const KNOWN_TRAILER_RE =
   /^(co-authored-by|signed-off-by|reviewed-by|acked-by|tested-by|reported-by|suggested-by|helped-by|change-id|generated-by|assisted-by|cc|see-also)\s*:/i;
 const PR_NUMBER_SUFFIX_RE = / \(#\d+\)$/;
-const SHA_PIN_RE = /^https:\/\/\S+\s*@\s*[0-9a-f]{7,40}$/;
+const SHA_PIN_RE = /^https:\/\/\S+\s*@\s*[0-9a-f]{7,64}$/;
 const SCISSORS = '# ------------------------ >8 ------------------------';
 const BRANCH_RE = new RegExp(`^(${COMMIT_TYPES.join('|')})/[a-z0-9]+(?:-[a-z0-9]+)*$`);
-const BOT_BRANCH_RE = /^release-please--/;
+export const RELEASE_TAG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*@v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 export type Issue = string;
 
@@ -84,7 +85,7 @@ export function findTrailers(text: string, label: string): Issue[] {
 }
 
 export function lintBranchName(name: string): Issue[] {
-  if (name === 'main' || BOT_BRANCH_RE.test(name)) return [];
+  if (name === 'main') return [];
   const issues: Issue[] = [];
   if (!BRANCH_RE.test(name)) {
     issues.push(
@@ -96,6 +97,10 @@ export function lintBranchName(name: string): Issue[] {
     issues.push(`branch "${name}" is ${name.length} characters; the limit is ${MAX_BRANCH_LENGTH}`);
   }
   return issues;
+}
+
+export function lintTagName(name: string): Issue[] {
+  return RELEASE_TAG_RE.test(name) ? [] : [`tag "${name}" must look like "<bundle>@v1.2.3"`];
 }
 
 export function headerType(header: string): string | undefined {
@@ -126,7 +131,7 @@ export function lintHeader(header: string, opts: { label?: string; max?: number 
   if (!subject.trim()) {
     issues.push(`${label} has no subject after "${type}: "`);
   } else {
-    if (/^[A-Z][a-z]+\b/.test(subject)) issues.push(`subject must start in lowercase: "${subject}"`);
+    if (/^[A-Z][a-z]*(?![A-Za-z0-9])/.test(subject)) issues.push(`subject must start in lowercase: "${subject}"`);
     if (subject.endsWith('.')) issues.push('subject must not end with a period');
   }
   return issues;
@@ -173,8 +178,18 @@ export function lintCommitMessage(raw: string, opts: CommitLintOptions = {}): Is
       issues.push(`body line ${n} is ${line.length} characters; wrap at ${MAX_BODY_LINE_LENGTH}`);
     }
   });
+  issues.push(...lintBodyLength(rest.join('\n'), 'body'));
   issues.push(...findTrailers(message, 'message'));
   return issues;
+}
+
+export function lintBodyLength(body: string, label: string): Issue[] {
+  const text = normalizeNewlines(body).trim().replace(/\s*\n\s*/g, ' ');
+  if (text.length <= MAX_BODY_LENGTH) return [];
+  return [
+    `${label} is ${text.length} characters; keep it within ${MAX_BODY_LENGTH} and say only why. ` +
+      'Split large changes into smaller commits',
+  ];
 }
 
 export const PR_SECTIONS = ['Summary', 'Type of change', 'Source & license', 'Checklist'] as const;
@@ -192,6 +207,19 @@ function stripHtmlComments(text: string): string {
 
 function stripCodeFences(text: string): string {
   return text.replace(/^(\s*)(```|~~~)[\s\S]*?^\s*\2[^\n]*$/gm, '');
+}
+
+function maskFencedHeadings(text: string): string {
+  let fence: string | undefined;
+  return text
+    .split('\n')
+    .map((line) => {
+      const m = /^\s*(```|~~~)/.exec(line);
+      if (m) fence = fence === undefined ? m[1] : fence === m[1] ? undefined : fence;
+      else if (fence !== undefined && line.startsWith('#')) return ` ${line}`;
+      return line;
+    })
+    .join('\n');
 }
 
 function splitSections(body: string): { sections: Map<string, string>; duplicates: string[] } {
@@ -231,13 +259,23 @@ export function lintPrTitle(title: string): Issue[] {
   return lintHeader(title.trim(), { label: 'PR title', max: MAX_PR_TITLE_LENGTH });
 }
 
-export function lintPrBody(rawBody: string, template: PrTemplate, opts: { title?: string } = {}): Issue[] {
+export interface PrBodyOptions {
+  title?: string;
+  changedSkills?: string[];
+}
+
+export function lintPrBody(rawBody: string, template: PrTemplate, opts: PrBodyOptions = {}): Issue[] {
   const normalized = normalizeNewlines(rawBody);
   const issues: Issue[] = findNonLatin(stripHtmlComments(normalized), 'PR body');
   const body = stripCodeFences(stripHtmlComments(normalized));
   const { sections, duplicates } = splitSections(body);
 
   for (const d of duplicates) issues.push(`section "## ${d}" appears more than once`);
+  for (const name of sections.keys()) {
+    if (!(PR_SECTIONS as readonly string[]).includes(name)) {
+      issues.push(`section "## ${name}" is not in the template; use only ${PR_SECTIONS.map((s) => `"## ${s}"`).join(', ')}`);
+    }
+  }
   const missing = PR_SECTIONS.filter((s) => !sections.has(s));
   if (missing.length) {
     issues.push(
@@ -247,7 +285,11 @@ export function lintPrBody(rawBody: string, template: PrTemplate, opts: { title?
     return issues;
   }
 
-  if (!sections.get('Summary')!.trim()) issues.push('"## Summary" is empty');
+  const summary = (splitSections(maskFencedHeadings(stripHtmlComments(normalized))).sections.get('Summary') ?? '').trim();
+  if (!summary) issues.push('"## Summary" is empty');
+  else if (summary.length > MAX_SUMMARY_LENGTH) {
+    issues.push(`"## Summary" is ${summary.length} characters; keep it within ${MAX_SUMMARY_LENGTH}`);
+  }
 
   const typeBoxes = checkboxes(sections.get('Type of change')!);
   const checkedTypes = typeBoxes.filter((b) => b.checked).map((b) => b.text);
@@ -259,13 +301,12 @@ export function lintPrBody(rawBody: string, template: PrTemplate, opts: { title?
   }
 
   const titleType = opts.title ? headerType(opts.title) : undefined;
-  const vendoring =
-    checkedTypes.some((t) => VENDORING_CHANGES.includes(t)) ||
-    (titleType !== undefined && VENDORING_TITLE_TYPES.has(titleType));
+  const changedSkills = opts.changedSkills ?? [];
+  const vendoring = checkedTypes.some((t) => VENDORING_CHANGES.includes(t)) || changedSkills.length > 0;
   if (titleType === 'sync' && !checkedTypes.includes('Upstream sync')) {
     issues.push('a "sync" PR must check "Upstream sync"');
   }
-  if (vendoring) issues.push(...lintSourceTable(sections.get('Source & license')!));
+  if (vendoring) issues.push(...lintSourceTable(sections.get('Source & license')!, changedSkills));
 
   const boxes = checkboxes(sections.get('Checklist')!);
   for (const item of template.checklist) {
@@ -277,7 +318,7 @@ export function lintPrBody(rawBody: string, template: PrTemplate, opts: { title?
   return issues;
 }
 
-function lintSourceTable(section: string): Issue[] {
+function lintSourceTable(section: string, changedSkills: string[]): Issue[] {
   const issues: Issue[] = [];
   const rows = section
     .split('\n')
@@ -287,6 +328,11 @@ function lintSourceTable(section: string): Issue[] {
   const filled = rows.filter((cells) => cells.some((c) => c !== ''));
   if (filled.length === 0) {
     return ['"## Source & license" needs one table row per new or synced skill'];
+  }
+  for (const skill of changedSkills) {
+    if (!filled.some(([name]) => name === skill)) {
+      issues.push(`"## Source & license" needs a row for "${skill}", whose UPSTREAM.json changes in this PR`);
+    }
   }
   for (const [skill, upstream, license] of filled) {
     const name = skill || '(unnamed row)';

@@ -26,6 +26,7 @@ const issues: Issue[] = [];
 let title: string;
 let body: string;
 let branch: string | undefined;
+let changedSkills: string[] = [];
 
 if (values.github) {
   const repo = process.env.REPO;
@@ -45,6 +46,10 @@ if (values.github) {
     .split('\n')
     .filter(Boolean)
     .map((line) => JSON.parse(line) as { sha: string; message: string });
+  changedSkills = gh('api', '--paginate', `repos/${repo}/pulls/${pr}/files`, '--jq', '.[] | select(.status != "removed") | .filename')
+    .split('\n')
+    .map((f) => /^plugins\/[^/]+\/skills\/([^/]+)\/UPSTREAM\.json$/.exec(f)?.[1])
+    .filter((x): x is string => !!x);
   for (const { sha, message } of messages) {
     const found = lintCommitMessage(message, { ci: true });
     issues.push(...found.map((i) => `commit ${sha.slice(0, 7)}: ${i}`));
@@ -58,7 +63,7 @@ if (values.github) {
 if (branch === 'main') issues.push('pull requests must come from a feature branch, not main');
 else if (branch !== undefined) issues.push(...lintBranchName(branch));
 
-issues.push(...lintPrTitle(title), ...lintPrBody(body, template, { title }));
+issues.push(...lintPrTitle(title), ...lintPrBody(body, template, { title, changedSkills }));
 if (issues.length) {
   console.error(formatIssues('pull request', issues));
   process.exit(1);

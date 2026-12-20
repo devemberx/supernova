@@ -1,14 +1,12 @@
-<!--
-Write everything in English. The PR title must follow Conventional Commits,
-e.g. "sync(docs/unslop): upstream a1b2c3d -> e4f5g6h". CI blocks the merge otherwise.
-See CONTRIBUTING.md.
--->
+<!-- The rules are in CONTRIBUTING.md. CI blocks the merge if this PR breaks one. -->
 
 ## Summary
 
-<!-- What changes and why, in one to three sentences. -->
+<!-- What changes and why. One to three sentences, at most 400 characters. -->
 
 ## Type of change
+
+<!-- If the title type is sync, check "Upstream sync". -->
 
 - [ ] New skill
 - [ ] Upstream sync
@@ -18,8 +16,9 @@ See CONTRIBUTING.md.
 
 ## Source & license
 
-<!-- Required for "New skill" and "Upstream sync": one row per skill.
-     License must be an SPDX id: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, CC-BY-4.0. -->
+<!-- Fill this in if you check "New skill" or "Upstream sync", or if the title type is feat or sync.
+     Add one row per skill. Write the upstream as "https://... @ <commit sha>".
+     Use an allowed SPDX license id from CONTRIBUTING.md. -->
 
 | Skill | Upstream (URL @ commit) | License |
 |---|---|---|
@@ -27,7 +26,7 @@ See CONTRIBUTING.md.
 
 ## Checklist
 
-<!-- Check every box. For an item that does not apply, check it and add "(N/A)". -->
+<!-- Check every box. If an item does not apply, check it and add "(N/A)". -->
 
 - [ ] The title, this description and every commit message are in English and follow Conventional Commits
 - [ ] I read the LICENSE file inside every added or synced skill folder

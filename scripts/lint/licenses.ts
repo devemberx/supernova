@@ -28,8 +28,8 @@ export function lintUpstream(raw: string, where: string): Issue[] {
   if (typeof data.url !== 'string' || !/^https:\/\/\S+$/.test(data.url)) {
     issues.push(`${where}/UPSTREAM.json: "url" must be an https URL`);
   }
-  if (typeof data.commit !== 'string' || !/^[0-9a-f]{40}$/.test(data.commit)) {
-    issues.push(`${where}/UPSTREAM.json: "commit" must be a full 40-character sha`);
+  if (typeof data.commit !== 'string' || !/^([0-9a-f]{40}|[0-9a-f]{64})$/.test(data.commit)) {
+    issues.push(`${where}/UPSTREAM.json: "commit" must be a full 40- or 64-character sha`);
   }
   if (typeof data.license !== 'string' || !ALLOWED_LICENSES.includes(data.license)) {
     issues.push(
