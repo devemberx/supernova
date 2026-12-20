@@ -44,6 +44,20 @@ try {
       }
     },
     currentBranch: () => git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD'),
+    prFiles: (pr) => {
+      try {
+        return execFileSync('gh', ['pr', 'diff', ...(pr ? [pr] : []), '--name-only'], {
+          cwd,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+          timeout: 20000,
+        })
+          .split('\n')
+          .filter(Boolean);
+      } catch {
+        return undefined;
+      }
+    },
   });
   if (reason) {
     console.error(reason);
