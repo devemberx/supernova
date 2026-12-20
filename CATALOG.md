@@ -1,8 +1,12 @@
 # Skill catalog
 
 Every skill in supernova, grouped by the repository it comes from.
-`npm run catalog` generates this file from `plugins/`. Do not edit it by hand.
+`npm run catalog` generates this file from `skills/` and `sources.json`. Do not edit it by hand.
 
 Auto-invoke `no` means that the skill sets `disable-model-invocation: true`. An agent that supports this field does not load the skill on its own, so you invoke it yourself.
 
-No skills yet.
+## [obra/superpowers](https://github.com/obra/superpowers)
+
+| Skill | Summary | Commit | Auto-invoke | Local patches | License |
+|---|---|---|---|---|---|
+| [verification-before-completion](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/verification-before-completion) | Run the check and read its output before claiming that work is done. | `522986d` | yes | none | MIT |
