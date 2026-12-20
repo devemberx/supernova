@@ -27,19 +27,17 @@ const source = (url: string, path: string | undefined, summary: string, license 
 
 test('groups skills by upstream repository, with the summary right after the skill', () => {
   const root = tree({
-    'docs/skills/unslop/SKILL.md': '---\nname: unslop\ndisable-model-invocation: true\n---\nbody',
-    'docs/sources.json': JSON.stringify({
+    'skills/unslop/SKILL.md': '---\nname: unslop\ndisable-model-invocation: true\n---\nbody',
+    'skills/tdd/SKILL.md': '---\nname: tdd\n---',
+    'skills/csv/SKILL.md': '---\nname: csv\n---',
+    'sources.json': JSON.stringify({
       unslop: source('https://github.com/cursor/plugins', 'pstack/skills/unslop', 'Cut AI tells from any writing.'),
-    }),
-    'debugging/skills/tdd/SKILL.md': '---\nname: tdd\n---',
-    'debugging/sources.json': JSON.stringify({
       tdd: source('https://github.com/cursor/plugins.git', 'pstack/skills/tdd', 'Red, green | refactor.', 'Apache-2.0', [
         'Drop the pstack: prefix',
         'Use Claude Code tool names',
       ]),
+      csv: source('https://gitlab.com/a/b', undefined, 'Read CSV files.'),
     }),
-    'data/skills/csv/SKILL.md': '---\nname: csv\n---',
-    'data/sources.json': JSON.stringify({ csv: source('https://gitlab.com/a/b', undefined, 'Read CSV files.') }),
   });
   const md = renderCatalog(readCatalog(root));
   assert.match(md, /^## \[cursor\/plugins\]\(https:\/\/github\.com\/cursor\/plugins\)$/m);

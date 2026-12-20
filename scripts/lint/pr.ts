@@ -11,7 +11,7 @@ import {
   parsePrTemplate,
   type Issue,
 } from './rules.ts';
-import { lintPatchRecord, sourcesLabel } from './sources.ts';
+import { lintPatchRecord, SOURCES_FILE } from './sources.ts';
 
 const { values } = parseArgs({
   options: {
@@ -25,8 +25,8 @@ const { values } = parseArgs({
 });
 
 const template = parsePrTemplate(readFileSync(values.template, 'utf8'));
-const readBundleSources = (bundle: string) => {
-  const file = join(values.root, sourcesLabel(bundle));
+const readSourcesFile = () => {
+  const file = join(values.root, SOURCES_FILE);
   return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 };
 const issues: Issue[] = [];
@@ -55,7 +55,7 @@ if (values.github) {
   for (const { sha, message } of messages) {
     const found = [
       ...lintCommitMessage(message, { ci: true }),
-      ...lintPatchRecord(message.split('\n')[0], readBundleSources),
+      ...lintPatchRecord(message.split('\n')[0], readSourcesFile),
     ];
     issues.push(...found.map((i) => `commit ${sha.slice(0, 7)}: ${i}`));
   }

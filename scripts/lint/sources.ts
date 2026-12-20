@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { ALLOWED_LICENSES, findNonLatin, type Issue } from './rules.ts';
 
 export const SOURCES_FILE = 'sources.json';
+export const SKILLS_DIR = 'skills';
 export const MAX_SKILL_SUMMARY_LENGTH = 80;
 export const MAX_PATCH_NOTE_LENGTH = 100;
 
@@ -17,14 +18,13 @@ export interface Source {
 }
 
 export interface SkillDir {
-  bundle: string;
   skill: string;
   dir: string;
 }
 
 const SOURCE_KEYS = ['url', 'commit', 'path', 'license', 'summary', 'patches'];
 const LICENSE_FILE_RE = /^(LICEN[CS]E|COPYING)(\.(md|txt))?$/i;
-const PATCH_HEADER_RE = /^patch\((?<bundle>[a-z0-9-]+)\/(?<skill>[a-z0-9-]+)\)!?: /;
+const PATCH_HEADER_RE = /^patch\((?<skill>[a-z0-9]+(?:-[a-z0-9]+)*)\)!?: /;
 
 function dirs(path: string): string[] {
   if (!existsSync(path)) return [];
@@ -32,13 +32,7 @@ function dirs(path: string): string[] {
 }
 
 export function listSkills(root: string): SkillDir[] {
-  return dirs(root).flatMap((bundle) =>
-    dirs(join(root, bundle, 'skills')).map((skill) => ({ bundle, skill, dir: join(root, bundle, 'skills', skill) })),
-  );
-}
-
-export function sourcesLabel(bundle: string): string {
-  return `plugins/${bundle}/${SOURCES_FILE}`;
+  return dirs(join(root, SKILLS_DIR)).map((skill) => ({ skill, dir: join(root, SKILLS_DIR, skill) }));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -92,48 +86,45 @@ export function lintSource(entry: unknown, label: string): Issue[] {
   return issues;
 }
 
-export function readSources(root: string, bundle: string): Record<string, Source> {
-  return JSON.parse(readFileSync(join(root, bundle, SOURCES_FILE), 'utf8'));
+export function readSources(root: string): Record<string, Source> {
+  const file = join(root, SOURCES_FILE);
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
 }
 
 export function lintPluginTree(root: string): Issue[] {
   const issues: Issue[] = [];
-  for (const bundle of dirs(root)) {
-    const label = sourcesLabel(bundle);
-    const skills = dirs(join(root, bundle, 'skills'));
-    const file = join(root, bundle, SOURCES_FILE);
-    let sources: Record<string, unknown> = {};
-    if (existsSync(file)) {
-      const parsed = parseSources(readFileSync(file, 'utf8'), label);
-      sources = parsed.sources;
-      issues.push(...parsed.issues);
-    } else if (skills.length) {
-      issues.push(`${label} is missing; record the source of every skill in the bundle there`);
-    }
-    for (const skill of skills) {
-      const where = `plugins/${bundle}/skills/${skill}`;
-      const files = readdirSync(join(root, bundle, 'skills', skill));
-      if (!files.includes('SKILL.md')) issues.push(`${where} has no SKILL.md`);
-      if (!files.some((f) => LICENSE_FILE_RE.test(f))) issues.push(`${where} has no LICENSE file from upstream`);
-      if (Object.hasOwn(sources, skill)) issues.push(...lintSource(sources[skill], `${label} "${skill}"`));
-      else if (existsSync(file)) issues.push(`${label} has no entry for "${skill}"`);
-    }
-    for (const name of Object.keys(sources)) {
-      if (!skills.includes(name)) issues.push(`${label} lists "${name}", but plugins/${bundle}/skills/${name} does not exist`);
-    }
+  const skills = listSkills(root).map((s) => s.skill);
+  const file = join(root, SOURCES_FILE);
+  let sources: Record<string, unknown> = {};
+  if (existsSync(file)) {
+    const parsed = parseSources(readFileSync(file, 'utf8'), SOURCES_FILE);
+    sources = parsed.sources;
+    issues.push(...parsed.issues);
+  } else if (skills.length) {
+    issues.push(`${SOURCES_FILE} is missing; record the source of every skill there`);
+  }
+  for (const skill of skills) {
+    const where = `${SKILLS_DIR}/${skill}`;
+    const files = readdirSync(join(root, SKILLS_DIR, skill));
+    if (!files.includes('SKILL.md')) issues.push(`${where} has no SKILL.md`);
+    if (!files.some((f) => LICENSE_FILE_RE.test(f))) issues.push(`${where} has no LICENSE file from upstream`);
+    if (Object.hasOwn(sources, skill)) issues.push(...lintSource(sources[skill], `${SOURCES_FILE} "${skill}"`));
+    else if (existsSync(file)) issues.push(`${SOURCES_FILE} has no entry for "${skill}"`);
+  }
+  for (const name of Object.keys(sources)) {
+    if (!skills.includes(name)) issues.push(`${SOURCES_FILE} lists "${name}", but ${SKILLS_DIR}/${name} does not exist`);
   }
   return issues;
 }
 
-export function lintPatchRecord(header: string, readBundleSources: (bundle: string) => string | undefined): Issue[] {
+export function lintPatchRecord(header: string, readSourcesFile: () => string | undefined): Issue[] {
   const m = PATCH_HEADER_RE.exec(header.trim());
   if (!m?.groups) return [];
-  const { bundle, skill } = m.groups;
-  const label = sourcesLabel(bundle);
-  const fix = `add a line to "patches" for "${skill}" in ${label} that says what changed`;
-  const raw = readBundleSources(bundle);
-  if (raw === undefined) return [`${label} does not exist; ${fix}`];
-  const { sources, issues } = parseSources(raw, label);
+  const { skill } = m.groups;
+  const fix = `add a line to "patches" for "${skill}" in ${SOURCES_FILE} that says what changed`;
+  const raw = readSourcesFile();
+  if (raw === undefined) return [`${SOURCES_FILE} does not exist; ${fix}`];
+  const { sources, issues } = parseSources(raw, SOURCES_FILE);
   if (issues.length) return issues;
   const entry = sources[skill];
   if (!isRecord(entry) || !Array.isArray(entry.patches) || entry.patches.length === 0) {
@@ -143,11 +134,11 @@ export function lintPatchRecord(header: string, readBundleSources: (bundle: stri
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const root = process.argv[2] ?? 'plugins';
+  const root = process.argv[2] ?? '.';
   const issues = lintPluginTree(root);
   if (issues.length) {
     console.error(['✖ vendored skills are missing source or license data:', ...issues.map((i) => `  - ${i}`)].join('\n'));
     process.exit(1);
   }
-  console.log(`✔ every skill under ${root} has an allowed license and a pinned source`);
+  console.log(`✔ every skill in ${join(root, SKILLS_DIR)} has an allowed license and a pinned source`);
 }

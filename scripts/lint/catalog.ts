@@ -6,7 +6,6 @@ import { lintPluginTree, listSkills, readSources, type Source } from './sources.
 import { normalizeNewlines } from './rules.ts';
 
 export interface CatalogEntry {
-  bundle: string;
   skill: string;
   source: Source;
   autoInvoke: boolean;
@@ -26,7 +25,7 @@ const HEADER = [
   '# Skill catalog',
   '',
   'Every skill in supernova, grouped by the repository it comes from.',
-  '`npm run catalog` generates this file from `plugins/`. Do not edit it by hand.',
+  '`npm run catalog` generates this file from `skills/` and `sources.json`. Do not edit it by hand.',
   '',
   'Auto-invoke `no` means that the skill sets `disable-model-invocation: true`. An agent that supports this field does not load the skill on its own, so you invoke it yourself.',
 ];
@@ -36,17 +35,13 @@ export function autoInvoke(skillMd: string): boolean {
   return !MANUAL_ONLY_RE.test(front);
 }
 
-export function readCatalog(pluginsRoot: string): CatalogEntry[] {
-  const sources = new Map<string, Record<string, Source>>();
-  return listSkills(pluginsRoot).map(({ bundle, skill, dir }) => {
-    if (!sources.has(bundle)) sources.set(bundle, readSources(pluginsRoot, bundle));
-    return {
-      bundle,
-      skill,
-      source: sources.get(bundle)![skill],
-      autoInvoke: autoInvoke(readFileSync(join(dir, 'SKILL.md'), 'utf8')),
-    };
-  });
+export function readCatalog(root: string): CatalogEntry[] {
+  const sources = readSources(root);
+  return listSkills(root).map(({ skill, dir }) => ({
+    skill,
+    source: sources[skill],
+    autoInvoke: autoInvoke(readFileSync(join(dir, 'SKILL.md'), 'utf8')),
+  }));
 }
 
 function repoOf(url: string): Repo {
@@ -99,7 +94,7 @@ export function renderCatalog(entries: CatalogEntry[]): string {
       '| Skill | Summary | Commit | Auto-invoke | Local patches | License |',
       '|---|---|---|---|---|---|',
     );
-    rows.sort((a, b) => byText(a.skill, b.skill) || byText(a.bundle, b.bundle));
+    rows.sort((a, b) => byText(a.skill, b.skill));
     lines.push(...rows.map((entry) => row(entry, repo)));
   }
   return `${lines.join('\n')}\n`;
@@ -109,14 +104,13 @@ function run(): void {
   const { values } = parseArgs({
     options: { root: { type: 'string', default: '.' }, check: { type: 'boolean', default: false } },
   });
-  const plugins = join(values.root, 'plugins');
   const target = join(values.root, 'CATALOG.md');
-  const issues = lintPluginTree(plugins);
+  const issues = lintPluginTree(values.root);
   if (issues.length) {
     console.error(['✖ cannot build CATALOG.md until these skills are fixed:', ...issues.map((i) => `  - ${i}`)].join('\n'));
     process.exit(1);
   }
-  const next = renderCatalog(readCatalog(plugins));
+  const next = renderCatalog(readCatalog(values.root));
   if (!values.check) {
     writeFileSync(target, next);
     console.log(`✔ wrote ${target}`);
@@ -124,10 +118,10 @@ function run(): void {
   }
   const current = existsSync(target) ? normalizeNewlines(readFileSync(target, 'utf8')) : undefined;
   if (current !== next) {
-    console.error('✖ CATALOG.md does not match plugins/. Run `npm run catalog` and commit the result.');
+    console.error('✖ CATALOG.md does not match skills/ and sources.json. Run `npm run catalog` and commit the result.');
     process.exit(1);
   }
-  console.log('✔ CATALOG.md matches plugins/');
+  console.log('✔ CATALOG.md matches skills/ and sources.json');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run();

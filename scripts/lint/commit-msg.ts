@@ -2,14 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { cleanCommitMessage, formatIssues, lintCommitMessage } from './rules.ts';
-import { lintPatchRecord, sourcesLabel } from './sources.ts';
+import { lintPatchRecord, SOURCES_FILE } from './sources.ts';
 
 const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf8' });
 
-function readAt(rev: string): (bundle: string) => string | undefined {
-  return (bundle) => {
+function readAt(rev: string): () => string | undefined {
+  return () => {
     try {
-      return execFileSync('git', ['show', `${rev}:${sourcesLabel(bundle)}`], {
+      return execFileSync('git', ['show', `${rev}:${SOURCES_FILE}`], {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
       });
