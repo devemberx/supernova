@@ -40,7 +40,7 @@ Name each branch `<type>/<description>`, where:
 
 ```
 feat/add-unslop
-sync/docs-unslop
+sync/unslop
 ci/pin-node-24
 ```
 
@@ -50,7 +50,7 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope
 
 - Keep the header at most 72 characters.
 - Start the subject in lowercase, and do not end it with a period.
-- Give `sync`, `patch`, and `remove` a `bundle/skill` scope. For other types, the scope is optional and is either `bundle` or `bundle/skill`.
+- Give `sync`, `patch`, and `remove` the skill name as their scope. For other types, the scope is optional and is one kebab-case name, usually a skill name.
 - The body is optional. If you add one, leave a blank line after the header and say only why, in at most 150 characters. Wrap it at 100 characters.
 - Split a large change into smaller commits instead of writing a long body.
 - Use Latin script only.
@@ -67,11 +67,11 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope
 | `docs`, `refactor`, `test`, `ci`, `build`, `chore`, `revert` | the usual meaning |
 
 ```
-feat(docs): add unslop skill
-sync(docs/unslop): upstream a1b2c3d -> e4f5g6h
-patch(debugging/tdd): shorten trigger description to avoid overlap
-remove(data/csv-tool): upstream relicensed to CC-BY-NC-4.0
-revert: feat(docs): add unslop skill
+feat(unslop): add from pstack
+sync(unslop): upstream a1b2c3d -> e4f5g6h
+patch(tdd): shorten trigger description to avoid overlap
+remove(csv-tool): upstream relicensed to CC-BY-NC-4.0
+revert: feat(unslop): add from pstack
 ```
 
 ## Pull requests
@@ -86,45 +86,73 @@ The checker reads the checklist from the template. To change the checklist, edit
 Check a PR before you open it:
 
 ```sh
-node scripts/lint/pr.ts --title "feat(docs): add unslop skill" --body-file pr.md
+node scripts/lint/pr.ts --title "feat(unslop): add from pstack" --body-file pr.md
 ```
 
-## Vendored skills
+## The stardust plugin
 
-Put each skill in `plugins/<bundle>/skills/<skill>/`. Keep the upstream license file next to `SKILL.md`, and add an `UPSTREAM.json`:
+The repository root is the `stardust` plugin. Every agent installs it from there, so keep the root free of folders that an agent loads as plugin content, such as `commands/`, `agents/`, `hooks/`, or `rules/`.
+
+### Vendored skills
+
+Put each skill in `skills/<skill>/`, and keep the upstream license file next to `SKILL.md`. Record where every skill comes from in `sources.json`, keyed by the skill folder name:
 
 ```json
 {
-  "url": "https://github.com/cursor/plugins",
-  "commit": "<full commit sha>",
-  "path": "pstack/skills/unslop",
-  "license": "MIT",
-  "summary": "Cut AI tells from any writing."
+  "unslop": {
+    "url": "https://github.com/cursor/plugins",
+    "commit": "<full commit sha>",
+    "path": "pstack/skills/unslop",
+    "license": "MIT",
+    "summary": "Cut AI tells from any writing.",
+    "patches": []
+  }
 }
 ```
 
+- Give every skill folder an entry, and remove the entry when you remove the folder.
 - Set `license` to one of these SPDX ids: `MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `0BSD`, or `CC-BY-4.0`.
 - Write `summary` yourself, as one English line of at most 80 characters. Do not copy the upstream `description`. It usually says when to trigger the skill, not what the skill does.
+- List each change you make to the upstream files in `patches`, as one English line of at most 100 characters. Leave it as `[]` when the files match the pinned commit.
+
+Add a skill in two steps, so the history shows what differs from upstream:
+
+1. A `feat(skill)` commit with the upstream files unchanged.
+2. A `patch(skill)` commit for each local change. The commit-msg hook and CI reject a `patch` commit when the skill has no entry in `patches`.
 
 ### Skill catalog
 
-[CATALOG.md](CATALOG.md) lists every skill, grouped by upstream repository. `npm run catalog` checks every skill and then generates the file from `plugins/`. Do not edit it by hand.
+[CATALOG.md](CATALOG.md) lists every skill, grouped by upstream repository. `npm run catalog` checks every skill and then generates the file from `skills/` and `sources.json`. Do not edit it by hand.
 
-When you stage changes under `plugins/`, the pre-commit hook regenerates `CATALOG.md` and stages it. CI fails if `CATALOG.md` does not match `plugins/`.
+When you stage changes to `skills/` or `sources.json`, the pre-commit hook regenerates `CATALOG.md` and stages it. CI fails if `CATALOG.md` does not match them.
+
+### Agent manifests
+
+Each agent reads its own manifest:
+
+| File | Read by |
+|---|---|
+| `.claude-plugin/plugin.json` | Claude Code and GitHub Copilot CLI |
+| `.claude-plugin/marketplace.json` | Claude Code and GitHub Copilot CLI |
+| `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json` | Codex |
+| `gemini-extension.json` | Gemini CLI |
+| `.antigravity-plugin/plugin.json` | Antigravity CLI |
+
+Edit only `.claude-plugin/plugin.json`. `npm run manifests` generates the other files from it, and the pre-commit hook runs it when you stage any of them. CI fails if a generated file does not match.
 
 ## Releases
 
-Each bundle has its own version in `plugins/<bundle>/.claude-plugin/plugin.json`. To release a bundle:
+The plugin version is in `.claude-plugin/plugin.json`. To release it:
 
-1. Merge a PR that sets the new `version` in `plugin.json`.
-2. Tag that commit on `main` as `<bundle>@vX.Y.Z` and push the tag: `git tag docs@v1.2.0 && git push origin docs@v1.2.0`.
+1. Merge a PR that sets the new `version` in `.claude-plugin/plugin.json`. The pre-commit hook copies it to the other manifests.
+2. Tag that commit on `main` as `stardust@vX.Y.Z` and push the tag: `git tag stardust@v1.2.0 && git push origin stardust@v1.2.0`.
 
 The tag starts `.github/workflows/release.yml`, which:
 
-1. Checks that the tag points at `main`, matches `plugin.json`, and is greater than the previous published release of the bundle, with a bump that fits the changes (table below).
-2. Runs the harness tests and the license check.
-3. Writes the release notes from the commits that changed `plugins/<bundle>/`, grouped by type.
-4. Publishes a GitHub release with the notes and `<bundle>-vX.Y.Z.zip`. A version with a suffix such as `-rc.1` is published as a pre-release.
+1. Checks that the tag points at `main`, matches `plugin.json`, and is greater than the previous published release, with a bump that fits the changes (table below).
+2. Runs the harness tests, the license check, and the manifest check.
+3. Writes the release notes from the commits that changed `skills/`, `sources.json`, or a manifest, grouped by type.
+4. Publishes a GitHub release with the notes and `stardust-vX.Y.Z.zip`, which holds only the plugin files. Gemini CLI can install from this archive. A version with a suffix such as `-rc.1` is published as a pre-release.
 
 If a step fails, nothing is published. Delete the tag, fix the problem, and tag again.
 
@@ -138,11 +166,11 @@ If a step fails, nothing is published. Delete the tag, fix the problem, and tag 
 
 | Check | When it runs | What it checks |
 |---|---|---|
-| Git hooks in `.githooks/` | on commit and push | commit messages, commits on `main`, pushes to `main`, and branch names. The pre-commit hook also regenerates `CATALOG.md`. |
+| Git hooks in `.githooks/` | on commit and push | commit messages, commits on `main`, pushes to `main`, and branch names. The pre-commit hook also regenerates `CATALOG.md` and the agent manifests. |
 | Agent hook `scripts/hooks/guard.sh` | before each shell command and file edit in Claude Code and Codex | skipped hooks, git config that changes hooks or aliases, branch and tag names, pushes to `main`, `gh pr` and `gh release` commands, `gh api` writes and repository settings, merges of PRs that change the checks, and changes to the files that run the checks |
-| `.github/workflows/pr-checks.yml` | on every PR | every commit, the branch name, the PR title and body, skill licenses, and `CATALOG.md` |
-| `.github/workflows/post-merge-audit.yml` | on every push to `main` | every commit that reached `main`, skill licenses, and `CATALOG.md` |
-| `.github/workflows/release.yml` | on every pushed `<bundle>@vX.Y.Z` tag | the tag, version and bump, tests and licenses, then publishes the release |
+| `.github/workflows/pr-checks.yml` | on every PR | every commit, the branch name, the PR title and body, `patch` commits against `patches`, skill sources and licenses, `CATALOG.md`, and the agent manifests |
+| `.github/workflows/post-merge-audit.yml` | on every push to `main` | every commit that reached `main`, skill sources and licenses, `CATALOG.md`, and the agent manifests |
+| `.github/workflows/release.yml` | on every pushed `stardust@vX.Y.Z` tag | the tag, version and bump, tests and licenses, then publishes the release |
 
 The `main` ruleset requires the `PR checks` status check from `pr-checks.yml`. That workflow runs the checker from the base branch, so a change to `scripts/lint/` takes effect in CI only after it merges.
 

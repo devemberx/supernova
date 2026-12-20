@@ -5,9 +5,17 @@ if [ "$branch" = "main" ] && git rev-parse --quiet --verify HEAD >/dev/null; the
   echo "supernova: do not commit on main. Create a branch first, e.g. git switch -c feat/short-description" >&2
   exit 1
 fi
-if git -C "$root" diff --cached --name-only -- plugins CATALOG.md | grep -q .; then
+staged() {
+  git -C "$root" diff --cached --name-only -- "$@" | grep -q .
+}
+if staged skills sources.json CATALOG.md; then
   . "$root/.githooks/require-node.sh"
   node "$root/scripts/lint/catalog.ts" --root "$root" >/dev/null || exit 1
   git -C "$root" add -- CATALOG.md
+fi
+if staged .claude-plugin .codex-plugin .agents .antigravity-plugin gemini-extension.json; then
+  . "$root/.githooks/require-node.sh"
+  node "$root/scripts/lint/manifests.ts" --root "$root" >/dev/null || exit 1
+  git -C "$root" add -- .claude-plugin .codex-plugin .agents .antigravity-plugin gemini-extension.json
 fi
 exit 0

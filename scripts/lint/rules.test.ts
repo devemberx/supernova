@@ -16,7 +16,7 @@ test('template is the single source of the checklist', () => {
 test('accepts valid commit messages', () => {
   ok(lintCommitMessage('feat(docs): add unslop skill'));
   ok(lintCommitMessage('feat: add unslop skill'));
-  ok(lintCommitMessage('sync(docs/unslop): upstream a1b2c3d \u2192 e4f5g6h'));
+  ok(lintCommitMessage('sync(unslop): upstream a1b2c3d \u2192 e4f5g6h'));
   ok(lintCommitMessage('fix!: drop node 20 support'));
   ok(lintCommitMessage('docs: update README links'));
   ok(lintCommitMessage('docs: GitHub ruleset notes'));
@@ -57,8 +57,9 @@ test('rejects malformed headers', () => {
   ok(lintCommitMessage('docs: GitHub notes'));
   ok(lintCommitMessage('docs: README fixes'));
   fails(lintCommitMessage('feat: add x.'), /period/);
-  fails(lintCommitMessage('sync: upstream bump'), /bundle\/skill/);
-  fails(lintCommitMessage('sync(docs): upstream bump'), /bundle\/skill/);
+  fails(lintCommitMessage('sync: upstream bump'), /skill name as its scope/);
+  fails(lintCommitMessage('sync(docs/unslop): upstream bump'), /skill name as its scope/);
+  fails(lintCommitMessage('feat(docs/unslop): add unslop'), /one kebab-case name/);
   fails(lintCommitMessage('feat(Docs_Bundle): add x'), /kebab-case/);
   fails(lintCommitMessage(`feat: ${'x'.repeat(80)}`), /limit is 72/);
   fails(lintCommitMessage('feat: add x\nno blank line'), /blank line/);
@@ -147,10 +148,10 @@ test('PR summary cannot hide text in fences or extra sections', () => {
 });
 
 test('release tags', () => {
-  ok(lintTagName('docs@v1.2.0'));
-  ok(lintTagName('data-analysis@v0.1.0-rc.1'));
-  fails(lintTagName('v1.2.0'), /<bundle>@v1.2.3/);
-  fails(lintTagName('docs-v1.2.0'), /<bundle>@v1.2.3/);
+  ok(lintTagName('stardust@v1.2.0'));
+  ok(lintTagName('stardust@v0.1.0-rc.1'));
+  fails(lintTagName('v1.2.0'), /<plugin>@v1.2.3/);
+  fails(lintTagName('stardust-v1.2.0'), /<plugin>@v1.2.3/);
 });
 
 test('commit body stays within 150 characters', () => {

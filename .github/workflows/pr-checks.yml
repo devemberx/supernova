@@ -33,10 +33,12 @@ jobs:
         with:
           node-version: 24
       - name: Commit messages, branch name, PR title and body
-        run: node scripts/lint/pr.ts --github
+        run: node scripts/lint/pr.ts --github --root pr
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
       - name: Skill provenance, licenses and catalog
         run: node scripts/lint/catalog.ts --check --root pr
+      - name: Agent manifests
+        run: node scripts/lint/manifests.ts --check --root pr

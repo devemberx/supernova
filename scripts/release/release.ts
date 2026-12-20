@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
+import { PLUGIN_MANIFEST } from '../lint/manifests.ts';
 import { findNonLatin, headerType, RELEASE_TAG_RE, type Issue } from '../lint/rules.ts';
 
 export type Bump = 'major' | 'minor' | 'patch';
@@ -11,9 +12,19 @@ export interface Commit {
 }
 
 export interface ParsedTag {
-  bundle: string;
+  plugin: string;
   version: string;
 }
+
+export const PLUGIN_PATHS = [
+  'skills',
+  'sources.json',
+  '.claude-plugin',
+  '.codex-plugin',
+  '.agents',
+  '.antigravity-plugin',
+  'gemini-extension.json',
+];
 
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 const HEADER_RE = /^(?<type>[a-z]+)(?:\((?<scope>[^)]*)\))?(?<breaking>!)?: (?<subject>.*)$/;
@@ -30,7 +41,7 @@ const SECTIONS: { title: string; types: string[] }[] = [
 export function parseTag(tag: string): ParsedTag | undefined {
   if (!RELEASE_TAG_RE.test(tag)) return undefined;
   const at = tag.lastIndexOf('@v');
-  return { bundle: tag.slice(0, at), version: tag.slice(at + 2) };
+  return { plugin: tag.slice(0, at), version: tag.slice(at + 2) };
 }
 
 export function compareVersions(a: string, b: string): number {
@@ -72,17 +83,21 @@ const RANK: Record<Bump, number> = { patch: 0, minor: 1, major: 2 };
 
 export function verifyRelease(opts: {
   tag: string;
+  manifestName?: string;
   manifestVersion: string | undefined;
   previousVersion: string | undefined;
   commits: Commit[];
   onMain: boolean;
 }): Issue[] {
   const parsed = parseTag(opts.tag);
-  if (!parsed) return [`tag "${opts.tag}" must look like "<bundle>@v1.2.3"`];
+  if (!parsed) return [`tag "${opts.tag}" must look like "<plugin>@v1.2.3"`];
   const issues: Issue[] = [];
   if (!opts.onMain) issues.push(`tag "${opts.tag}" must point at a commit on main`);
+  if (opts.manifestName !== undefined && opts.manifestName !== parsed.plugin) {
+    issues.push(`tag "${opts.tag}" names "${parsed.plugin}", but ${PLUGIN_MANIFEST} names "${opts.manifestName}"`);
+  }
   if (opts.manifestVersion === undefined) {
-    issues.push(`plugins/${parsed.bundle}/.claude-plugin/plugin.json is missing or has no "version"`);
+    issues.push(`${PLUGIN_MANIFEST} is missing or has no "version"`);
   } else if (opts.manifestVersion !== parsed.version) {
     issues.push(`plugin.json version is "${opts.manifestVersion}" but the tag says "${parsed.version}"`);
   }
@@ -96,7 +111,7 @@ export function verifyRelease(opts: {
         issues.push(`changes since ${opts.previousVersion} need a ${needed} bump, but ${parsed.version} is a ${bump} bump`);
       }
     }
-    if (opts.commits.length === 0) issues.push(`nothing in plugins/${parsed.bundle} changed since ${opts.previousVersion}`);
+    if (opts.commits.length === 0) issues.push(`nothing in the plugin changed since ${opts.previousVersion}`);
   }
   return issues;
 }
@@ -107,7 +122,7 @@ export function releaseNotes(tag: string, previousTag: string | undefined, commi
   for (const c of commits) {
     const m = HEADER_RE.exec(c.subject);
     if (!m?.groups) continue;
-    const scope = m.groups.scope?.split('/')[1];
+    const scope = m.groups.scope;
     const line = `- ${scope ? `**${scope}**: ` : ''}${m.groups.subject} (${c.sha.slice(0, 7)})`;
     if (isBreaking(c.subject)) groups[0].lines.push(line);
     const group = groups.find((g) => g.types.includes(m.groups!.type));
@@ -121,7 +136,7 @@ export function releaseNotes(tag: string, previousTag: string | undefined, commi
     previousTag && repo
       ? `\n\n**Full changelog**: https://github.com/${repo}/compare/${encodeURIComponent(previousTag)}...${encodeURIComponent(tag)}`
       : '';
-  const intro = previousTag ? '' : `First release of the **${parsed.bundle}** bundle.\n\n`;
+  const intro = previousTag ? '' : `First release of **${parsed.plugin}**.\n\n`;
   return `${intro}${body || 'Maintenance release with no user-facing changes.'}${compare}\n`;
 }
 
@@ -141,9 +156,9 @@ function publishedTags(): Set<string> | undefined {
 }
 
 export function previousRelease(tag: string, tags: string[], published?: Set<string>): string | undefined {
-  const { bundle, version } = parseTag(tag)!;
+  const { plugin, version } = parseTag(tag)!;
   return tags
-    .filter((t) => t !== tag && parseTag(t)?.bundle === bundle)
+    .filter((t) => t !== tag && parseTag(t)?.plugin === plugin)
     .filter((t) => published === undefined || published.has(t))
     .filter((t) => compareVersions(parseTag(t)!.version, version) < 0)
     .sort((a, b) => compareVersions(parseTag(a)!.version, parseTag(b)!.version))
@@ -151,13 +166,17 @@ export function previousRelease(tag: string, tags: string[], published?: Set<str
 }
 
 function previousTagOf(tag: string): string | undefined {
-  const { bundle } = parseTag(tag)!;
-  return previousRelease(tag, git('tag', '--list', `${bundle}@v*`).split('\n').filter(Boolean), publishedTags());
+  const { plugin } = parseTag(tag)!;
+  return previousRelease(tag, git('tag', '--list', `${plugin}@v*`).split('\n').filter(Boolean), publishedTags());
 }
 
-function commitsBetween(previousTag: string | undefined, tag: string, bundle: string): Commit[] {
+function pathsIn(tag: string): string[] {
+  return PLUGIN_PATHS.filter((p) => git('ls-tree', '--name-only', tag, '--', p) !== '');
+}
+
+function commitsBetween(previousTag: string | undefined, tag: string): Commit[] {
   const range = previousTag ? `${previousTag}..${tag}` : tag;
-  const out = git('log', '--no-merges', '--format=%H%x09%s', range, '--', `plugins/${bundle}`);
+  const out = git('log', '--no-merges', '--format=%H%x09%s', range, '--', ...PLUGIN_PATHS);
   return out
     .split('\n')
     .filter(Boolean)
@@ -170,16 +189,21 @@ function commitsBetween(previousTag: string | undefined, tag: string, bundle: st
 function main(): void {
   const [command, tag, out] = process.argv.slice(2);
   const parsed = tag ? parseTag(tag) : undefined;
-  if (!parsed || (command !== 'verify' && command !== 'notes')) {
-    console.error('usage: release.ts verify <bundle@vX.Y.Z> | notes <bundle@vX.Y.Z>');
+  if (!parsed || !['verify', 'notes', 'package'].includes(command) || (command === 'package' && !out)) {
+    console.error('usage: release.ts verify <plugin@vX.Y.Z> | notes <plugin@vX.Y.Z> [out] | package <plugin@vX.Y.Z> <out.zip>');
     process.exit(64);
   }
+  if (command === 'package') {
+    mkdirSync(dirname(out), { recursive: true });
+    git('archive', '--format=zip', '-o', out, tag, '--', ...pathsIn(tag));
+    console.log(`✔ wrote ${out}`);
+    return;
+  }
   const previousTag = previousTagOf(tag);
-  const commits = commitsBetween(previousTag, tag, parsed.bundle);
+  const commits = commitsBetween(previousTag, tag);
 
   if (command === 'verify') {
-    const manifest = join('plugins', parsed.bundle, '.claude-plugin', 'plugin.json');
-    const manifestVersion = existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')).version : undefined;
+    const manifest = existsSync(PLUGIN_MANIFEST) ? JSON.parse(readFileSync(PLUGIN_MANIFEST, 'utf8')) : {};
     let onMain = true;
     try {
       git('merge-base', '--is-ancestor', tag, 'origin/main');
@@ -188,7 +212,8 @@ function main(): void {
     }
     const issues = verifyRelease({
       tag,
-      manifestVersion,
+      manifestName: manifest.name,
+      manifestVersion: manifest.version,
       previousVersion: previousTag ? parseTag(previousTag)!.version : undefined,
       commits,
       onMain,

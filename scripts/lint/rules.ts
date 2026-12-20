@@ -33,8 +33,7 @@ export const MAX_BRANCH_LENGTH = 50;
 export const MAX_SUMMARY_LENGTH = 400;
 
 const HEADER_RE = /^(?<type>[a-z]+)(?:\((?<scope>[^)]*)\))?(?<breaking>!)?: (?<subject>.*)$/;
-const BUNDLE_SCOPE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
-const SKILL_SCOPE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SCOPE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const NON_LATIN_RE = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
 const AUTOSQUASH_RE = /^(fixup|squash|amend)! /;
 const TRAILER_RE = /^[A-Za-z][A-Za-z0-9-]*: \S/;
@@ -99,7 +98,7 @@ export function lintBranchName(name: string): Issue[] {
 }
 
 export function lintTagName(name: string): Issue[] {
-  return RELEASE_TAG_RE.test(name) ? [] : [`tag "${name}" must look like "<bundle>@v1.2.3"`];
+  return RELEASE_TAG_RE.test(name) ? [] : [`tag "${name}" must look like "<plugin>@v1.2.3", e.g. "stardust@v1.2.3"`];
 }
 
 export function headerType(header: string): string | undefined {
@@ -113,7 +112,7 @@ export function lintHeader(header: string, opts: { label?: string; max?: number 
   if (header.length > max) issues.push(`${label} is ${header.length} characters; the limit is ${max}`);
   const m = HEADER_RE.exec(header);
   if (!m?.groups) {
-    issues.push(`${label} must look like "type(scope): subject", e.g. "sync(docs/unslop): upstream a1b2c3d -> e4f5g6h"`);
+    issues.push(`${label} must look like "type(scope): subject", e.g. "sync(unslop): upstream a1b2c3d -> e4f5g6h"`);
     return issues;
   }
   const { type, scope, subject } = m.groups;
@@ -121,11 +120,11 @@ export function lintHeader(header: string, opts: { label?: string; max?: number 
     issues.push(`unknown type "${type}"; use one of: ${COMMIT_TYPES.join(', ')}`);
   }
   if (SKILL_SCOPE_TYPES.has(type)) {
-    if (scope === undefined || !SKILL_SCOPE_RE.test(scope)) {
-      issues.push(`type "${type}" needs a "bundle/skill" scope, e.g. "${type}(docs/unslop): ..."`);
+    if (scope === undefined || !SCOPE_RE.test(scope)) {
+      issues.push(`type "${type}" needs the skill name as its scope, e.g. "${type}(unslop): ..."`);
     }
-  } else if (scope !== undefined && !BUNDLE_SCOPE_RE.test(scope)) {
-    issues.push(`scope "${scope}" must be kebab-case "bundle" or "bundle/skill"`);
+  } else if (scope !== undefined && !SCOPE_RE.test(scope)) {
+    issues.push(`scope "${scope}" must be one kebab-case name, such as a skill name: "unslop"`);
   }
   if (!subject.trim()) {
     issues.push(`${label} has no subject after "${type}: "`);

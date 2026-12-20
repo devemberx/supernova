@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      bundle: ${{ steps.tag.outputs.bundle }}
+      plugin: ${{ steps.tag.outputs.plugin }}
       version: ${{ steps.tag.outputs.version }}
       prerelease: ${{ steps.tag.outputs.prerelease }}
     steps:
@@ -32,11 +32,11 @@ jobs:
       - name: Read the tag
         id: tag
         run: |
-          bundle="${TAG%@v*}"
+          plugin="${TAG%@v*}"
           version="${TAG##*@v}"
           case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
           {
-            echo "bundle=$bundle"
+            echo "plugin=$plugin"
             echo "version=$version"
             echo "prerelease=$prerelease"
           } >> "$GITHUB_OUTPUT"
@@ -51,7 +51,9 @@ jobs:
       - name: Harness tests
         run: npm test
       - name: Skill provenance and licenses
-        run: node scripts/lint/licenses.ts plugins
+        run: node scripts/lint/sources.ts
+      - name: Agent manifests
+        run: node scripts/lint/manifests.ts --check
       - name: Release notes
         run: node scripts/release/release.ts notes "$TAG" dist/notes.md
         env:
@@ -59,13 +61,11 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           RELEASED_TAGS_FROM: github
-      - name: Package the bundle
-        run: |
-          mkdir -p dist
-          git archive --format=zip --prefix="$BUNDLE/" -o "dist/$BUNDLE-v$VERSION.zip" "$TAG:plugins/$BUNDLE"
+      - name: Package the plugin
+        run: node scripts/release/release.ts package "$TAG" "dist/$PLUGIN-v$VERSION.zip"
         env:
           TAG: ${{ github.ref_name }}
-          BUNDLE: ${{ steps.tag.outputs.bundle }}
+          PLUGIN: ${{ steps.tag.outputs.plugin }}
           VERSION: ${{ steps.tag.outputs.version }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -91,16 +91,16 @@ jobs:
         run: |
           flags=""
           if [ "$PRERELEASE" = true ]; then flags="--prerelease --latest=false"; fi
-          gh release create "$TAG" "dist/$BUNDLE-v$VERSION.zip" \
+          gh release create "$TAG" "dist/$PLUGIN-v$VERSION.zip" \
             --repo "$REPO" \
             --verify-tag \
-            --title "$BUNDLE v$VERSION" \
+            --title "$PLUGIN v$VERSION" \
             --notes-file dist/notes.md \
             $flags
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-          BUNDLE: ${{ needs.verify.outputs.bundle }}
+          PLUGIN: ${{ needs.verify.outputs.plugin }}
           VERSION: ${{ needs.verify.outputs.version }}
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}

@@ -8,5 +8,5 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change anything. It has the r
 - Open a PR with `gh pr create --title "<title>" --body-file <file>`. Fill in the file from `.github/pull_request_template.md`. Do not use `--fill`, `--web`, `--editor`, or `--template`.
 - Do not change repository settings, rulesets, secrets, or published releases. `gh api` is for reading only.
 - Do not merge a PR that changes the files that run the checks. A person merges it.
-- To release a bundle, follow "Releases" in CONTRIBUTING.md. Do not create releases with `gh release create`; the release workflow publishes them.
+- To release the plugin, follow "Releases" in CONTRIBUTING.md. Do not create releases with `gh release create`; the release workflow publishes them.
 - Make small commits. Write the subject as what changed and, if needed, a body of at most 150 characters that says why.

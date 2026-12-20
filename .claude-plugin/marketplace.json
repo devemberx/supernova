@@ -1,0 +1,17 @@
+{
+  "name": "supernova",
+  "owner": {
+    "name": "devemberx",
+    "url": "https://github.com/devemberx"
+  },
+  "metadata": {
+    "description": "Useful general-purpose skills for coding agents, gathered from public repositories."
+  },
+  "plugins": [
+    {
+      "name": "stardust",
+      "source": "./",
+      "description": "Useful general-purpose skills for coding agents, gathered from public repositories."
+    }
+  ]
+}
