@@ -124,7 +124,7 @@ Add a skill in two steps, so the history shows what differs from upstream:
 
 [CATALOG.md](CATALOG.md) lists every skill, grouped by upstream repository. `npm run catalog` checks every skill and then generates the file from `skills/` and `sources.json`. Do not edit it by hand.
 
-When you stage changes to `skills/` or `sources.json`, the pre-commit hook regenerates `CATALOG.md` and stages it. CI fails if `CATALOG.md` does not match them.
+When you stage changes to `skills/`, `sources.json`, or the code that generates the catalog, the pre-commit hook regenerates `CATALOG.md` and stages it. CI fails if `CATALOG.md` does not match them.
 
 ### Agent manifests
 
@@ -138,7 +138,7 @@ Each agent reads its own manifest:
 | `gemini-extension.json` | Gemini CLI |
 | `.antigravity-plugin/plugin.json` | Antigravity CLI |
 
-Edit only `.claude-plugin/plugin.json`. `npm run manifests` generates the other files from it, and the pre-commit hook runs it when you stage any of them. CI fails if a generated file does not match.
+Edit only `.claude-plugin/plugin.json`. `npm run manifests` generates the other files from it, and the pre-commit hook runs it when you stage any of them or `scripts/lint/manifests.ts`. CI fails if a generated file does not match.
 
 ## Releases
 
@@ -172,7 +172,7 @@ If a step fails, nothing is published. Delete the tag, fix the problem, and tag 
 | `.github/workflows/post-merge-audit.yml` | on every push to `main` | every commit that reached `main`, skill sources and licenses, `CATALOG.md`, and the agent manifests |
 | `.github/workflows/release.yml` | on every pushed `stardust@vX.Y.Z` tag | the tag, version and bump, tests and licenses, then publishes the release |
 
-The `main` ruleset requires the `PR checks` status check from `pr-checks.yml`. That workflow runs the checker from the base branch, so a change to `scripts/lint/` takes effect in CI only after it merges.
+The `main` ruleset requires the `PR checks` status check from `pr-checks.yml`. That workflow runs the checker from the base branch, so a change to `scripts/lint/` takes effect in CI only after it merges. When a PR changes the code that generates `CATALOG.md` or the agent manifests, that check only reports in the PR, and the post-merge audit runs the new code.
 
 Git hooks do not run for `git revert --no-edit`, `git cherry-pick`, `git rebase --autosquash`, or `git am`. CI still checks those commits.
 

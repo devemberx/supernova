@@ -38,7 +38,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+      - name: Find generator changes
+        id: generators
+        run: |
+          changed() {
+            for f in "$@"; do cmp -s "scripts/lint/$f" "pr/scripts/lint/$f" || return 0; done
+            return 1
+          }
+          if changed catalog.ts sources.ts rules.ts; then
+            echo catalog=true >> "$GITHUB_OUTPUT"
+            echo "::notice::This PR changes the catalog generator, so the catalog check only reports. The post-merge audit runs the new one."
+          fi
+          if changed manifests.ts rules.ts; then
+            echo manifests=true >> "$GITHUB_OUTPUT"
+            echo "::notice::This PR changes the manifest generator, so the manifest check only reports. The post-merge audit runs the new one."
+          fi
       - name: Skill provenance, licenses and catalog
+        continue-on-error: ${{ steps.generators.outputs.catalog == 'true' }}
         run: node scripts/lint/catalog.ts --check --root pr
       - name: Agent manifests
+        continue-on-error: ${{ steps.generators.outputs.manifests == 'true' }}
         run: node scripts/lint/manifests.ts --check --root pr

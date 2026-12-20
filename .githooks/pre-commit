@@ -8,12 +8,12 @@ fi
 staged() {
   git -C "$root" diff --cached --name-only -- "$@" | grep -q .
 }
-if staged skills sources.json CATALOG.md; then
+if staged skills sources.json CATALOG.md scripts/lint/catalog.ts scripts/lint/sources.ts scripts/lint/rules.ts; then
   . "$root/.githooks/require-node.sh"
   node "$root/scripts/lint/catalog.ts" --root "$root" >/dev/null || exit 1
   git -C "$root" add -- CATALOG.md
 fi
-if staged .claude-plugin .codex-plugin .agents .antigravity-plugin gemini-extension.json; then
+if staged .claude-plugin .codex-plugin .agents .antigravity-plugin gemini-extension.json scripts/lint/manifests.ts scripts/lint/rules.ts; then
   . "$root/.githooks/require-node.sh"
   node "$root/scripts/lint/manifests.ts" --root "$root" >/dev/null || exit 1
   git -C "$root" add -- .claude-plugin .codex-plugin .agents .antigravity-plugin gemini-extension.json
