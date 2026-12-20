@@ -2,13 +2,13 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { lintPluginTree, listSkills, type Upstream } from './licenses.ts';
+import { lintPluginTree, listSkills, readSources, type Source } from './sources.ts';
 import { normalizeNewlines } from './rules.ts';
 
 export interface CatalogEntry {
   bundle: string;
   skill: string;
-  upstream: Upstream;
+  source: Source;
   autoInvoke: boolean;
 }
 
@@ -37,12 +37,16 @@ export function autoInvoke(skillMd: string): boolean {
 }
 
 export function readCatalog(pluginsRoot: string): CatalogEntry[] {
-  return listSkills(pluginsRoot).map(({ bundle, skill, dir }) => ({
-    bundle,
-    skill,
-    upstream: JSON.parse(readFileSync(join(dir, 'UPSTREAM.json'), 'utf8')) as Upstream,
-    autoInvoke: autoInvoke(readFileSync(join(dir, 'SKILL.md'), 'utf8')),
-  }));
+  const sources = new Map<string, Record<string, Source>>();
+  return listSkills(pluginsRoot).map(({ bundle, skill, dir }) => {
+    if (!sources.has(bundle)) sources.set(bundle, readSources(pluginsRoot, bundle));
+    return {
+      bundle,
+      skill,
+      source: sources.get(bundle)![skill],
+      autoInvoke: autoInvoke(readFileSync(join(dir, 'SKILL.md'), 'utf8')),
+    };
+  });
 }
 
 function repoOf(url: string): Repo {
@@ -61,18 +65,19 @@ function cell(text: string): string {
 
 function skillCell(entry: CatalogEntry, repo: Repo): string {
   if (!repo.github) return cell(entry.skill);
-  const path = (entry.upstream.path ?? '').replace(/^\/+|\/+$/g, '');
-  return `[${cell(entry.skill)}](${repo.href}/tree/${entry.upstream.commit}${path ? `/${path}` : ''})`;
+  const path = (entry.source.path ?? '').replace(/^\/+|\/+$/g, '');
+  return `[${cell(entry.skill)}](${repo.href}/tree/${entry.source.commit}${path ? `/${path}` : ''})`;
 }
 
 function row(entry: CatalogEntry, repo: Repo): string {
   return [
     skillCell(entry, repo),
-    cell(entry.upstream.summary),
+    cell(entry.source.summary),
     entry.bundle,
-    `\`${entry.upstream.commit.slice(0, 7)}\``,
+    `\`${entry.source.commit.slice(0, 7)}\``,
     entry.autoInvoke ? 'yes' : 'no',
-    entry.upstream.license,
+    entry.source.patches.length ? entry.source.patches.map(cell).join('<br>') : 'none',
+    entry.source.license,
   ].reduce((line, value) => `${line} ${value} |`, '|');
 }
 
@@ -80,7 +85,7 @@ export function renderCatalog(entries: CatalogEntry[]): string {
   if (entries.length === 0) return [...HEADER, '', 'No skills yet.', ''].join('\n');
   const groups = new Map<string, { repo: Repo; entries: CatalogEntry[] }>();
   for (const entry of entries) {
-    const repo = repoOf(entry.upstream.url);
+    const repo = repoOf(entry.source.url);
     const group = groups.get(repo.name) ?? { repo, entries: [] };
     group.entries.push(entry);
     groups.set(repo.name, group);
@@ -92,8 +97,8 @@ export function renderCatalog(entries: CatalogEntry[]): string {
       '',
       `## [${name}](${repo.href})`,
       '',
-      '| Skill | Summary | Bundle | Commit | Auto-invoke | License |',
-      '|---|---|---|---|---|---|',
+      '| Skill | Summary | Bundle | Commit | Auto-invoke | Local patches | License |',
+      '|---|---|---|---|---|---|---|',
     );
     rows.sort((a, b) => byText(a.skill, b.skill) || byText(a.bundle, b.bundle));
     lines.push(...rows.map((entry) => row(entry, repo)));

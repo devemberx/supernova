@@ -51,7 +51,7 @@ jobs:
       - name: Harness tests
         run: npm test
       - name: Skill provenance and licenses
-        run: node scripts/lint/licenses.ts plugins
+        run: node scripts/lint/sources.ts plugins
       - name: Release notes
         run: node scripts/release/release.ts notes "$TAG" dist/notes.md
         env:

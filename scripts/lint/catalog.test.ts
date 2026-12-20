@@ -16,37 +16,41 @@ function tree(files: Record<string, string>): string {
   return root;
 }
 
-const upstream = (url: string, path: string | undefined, summary: string, license = 'MIT') =>
-  JSON.stringify({ url, commit: sha, path, license, summary });
+const source = (url: string, path: string | undefined, summary: string, license = 'MIT', patches: string[] = []) => ({
+  url,
+  commit: sha,
+  path,
+  license,
+  summary,
+  patches,
+});
 
 test('groups skills by upstream repository, with the summary right after the skill', () => {
   const root = tree({
     'docs/skills/unslop/SKILL.md': '---\nname: unslop\ndisable-model-invocation: true\n---\nbody',
-    'docs/skills/unslop/UPSTREAM.json': upstream(
-      'https://github.com/cursor/plugins',
-      'pstack/skills/unslop',
-      'Cut AI tells from any writing.',
-    ),
+    'docs/sources.json': JSON.stringify({
+      unslop: source('https://github.com/cursor/plugins', 'pstack/skills/unslop', 'Cut AI tells from any writing.'),
+    }),
     'debugging/skills/tdd/SKILL.md': '---\nname: tdd\n---',
-    'debugging/skills/tdd/UPSTREAM.json': upstream(
-      'https://github.com/cursor/plugins.git',
-      'pstack/skills/tdd',
-      'Red, green | refactor.',
-      'Apache-2.0',
-    ),
+    'debugging/sources.json': JSON.stringify({
+      tdd: source('https://github.com/cursor/plugins.git', 'pstack/skills/tdd', 'Red, green | refactor.', 'Apache-2.0', [
+        'Drop the pstack: prefix',
+        'Use Claude Code tool names',
+      ]),
+    }),
     'data/skills/csv/SKILL.md': '---\nname: csv\n---',
-    'data/skills/csv/UPSTREAM.json': upstream('https://gitlab.com/a/b', undefined, 'Read CSV files.'),
+    'data/sources.json': JSON.stringify({ csv: source('https://gitlab.com/a/b', undefined, 'Read CSV files.') }),
   });
   const md = renderCatalog(readCatalog(root));
   assert.match(md, /^## \[cursor\/plugins\]\(https:\/\/github\.com\/cursor\/plugins\)$/m);
   assert.match(md, /^## \[gitlab\.com\/a\/b\]\(https:\/\/gitlab\.com\/a\/b\)$/m);
-  assert.match(md, /^\| Skill \| Summary \| Bundle \| Commit \| Auto-invoke \| License \|$/m);
+  assert.match(md, /^\| Skill \| Summary \| Bundle \| Commit \| Auto-invoke \| Local patches \| License \|$/m);
   assert.match(
     md,
-    /^\| \[unslop\]\(https:\/\/github\.com\/cursor\/plugins\/tree\/a1b2c3d0{33}\/pstack\/skills\/unslop\) \| Cut AI tells from any writing\. \| docs \| `a1b2c3d` \| no \| MIT \|$/m,
+    /^\| \[unslop\]\(https:\/\/github\.com\/cursor\/plugins\/tree\/a1b2c3d0{33}\/pstack\/skills\/unslop\) \| Cut AI tells from any writing\. \| docs \| `a1b2c3d` \| no \| none \| MIT \|$/m,
   );
-  assert.match(md, /^\| \[tdd\]\(\S+\) \| Red, green \\\| refactor\. \| debugging \| `a1b2c3d` \| yes \| Apache-2\.0 \|$/m);
-  assert.match(md, /^\| csv \| Read CSV files\. \| data \| `a1b2c3d` \| yes \| MIT \|$/m);
+  assert.match(md, /^\| \[tdd\]\(\S+\) \| Red, green \\\| refactor\. \| debugging \| `a1b2c3d` \| yes \| Drop the pstack: prefix<br>Use Claude Code tool names \| Apache-2\.0 \|$/m);
+  assert.match(md, /^\| csv \| Read CSV files\. \| data \| `a1b2c3d` \| yes \| none \| MIT \|$/m);
   assert.ok(md.indexOf('## [cursor/plugins]') < md.indexOf('## [gitlab.com/a/b]'));
   assert.ok(md.indexOf('[tdd]') < md.indexOf('[unslop]'));
   assert.equal(md.match(/^## /gm)?.length, 2);
