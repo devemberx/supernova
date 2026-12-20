@@ -1,0 +1,34 @@
+name: Post-merge audit
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  post-merge-audit:
+    name: Post-merge audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Commit messages
+        run: |
+          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            node scripts/lint/commit-msg.ts --main --range "$AFTER"
+          else
+            node scripts/lint/commit-msg.ts --main --range "$BEFORE..$AFTER"
+          fi
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+      - name: Skill provenance and licenses
+        run: node scripts/lint/licenses.ts plugins
