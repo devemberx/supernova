@@ -1,0 +1,70 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ALLOWED_LICENSES, type Issue } from './rules.ts';
+
+export interface Upstream {
+  url: string;
+  commit: string;
+  path?: string;
+  license: string;
+}
+
+const LICENSE_FILE_RE = /^(LICEN[CS]E|COPYING)(\.(md|txt))?$/i;
+
+function dirs(path: string): string[] {
+  if (!existsSync(path)) return [];
+  return readdirSync(path).filter((n) => !n.startsWith('.') && statSync(join(path, n)).isDirectory());
+}
+
+export function lintUpstream(raw: string, where: string): Issue[] {
+  let data: Partial<Upstream>;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return [`${where}/UPSTREAM.json is not valid JSON`];
+  }
+  const issues: Issue[] = [];
+  if (typeof data.url !== 'string' || !/^https:\/\/\S+$/.test(data.url)) {
+    issues.push(`${where}/UPSTREAM.json: "url" must be an https URL`);
+  }
+  if (typeof data.commit !== 'string' || !/^[0-9a-f]{40}$/.test(data.commit)) {
+    issues.push(`${where}/UPSTREAM.json: "commit" must be a full 40-character sha`);
+  }
+  if (typeof data.license !== 'string' || !ALLOWED_LICENSES.includes(data.license)) {
+    issues.push(
+      `${where}/UPSTREAM.json: license "${data.license}" is not allowed; use one of ${ALLOWED_LICENSES.join(', ')}`,
+    );
+  }
+  return issues;
+}
+
+export function lintPluginTree(root: string): Issue[] {
+  const issues: Issue[] = [];
+  for (const bundle of dirs(root)) {
+    const skillsDir = join(root, bundle, 'skills');
+    for (const skill of dirs(skillsDir)) {
+      const where = `plugins/${bundle}/skills/${skill}`;
+      const dir = join(skillsDir, skill);
+      const files = readdirSync(dir);
+      if (!files.includes('SKILL.md')) issues.push(`${where} has no SKILL.md`);
+      if (!files.includes('UPSTREAM.json')) {
+        issues.push(`${where} has no UPSTREAM.json recording its source and license`);
+      } else {
+        issues.push(...lintUpstream(readFileSync(join(dir, 'UPSTREAM.json'), 'utf8'), where));
+      }
+      if (!files.some((f) => LICENSE_FILE_RE.test(f))) issues.push(`${where} has no LICENSE file from upstream`);
+    }
+  }
+  return issues;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const root = process.argv[2] ?? 'plugins';
+  const issues = lintPluginTree(root);
+  if (issues.length) {
+    console.error(['✖ vendored skills are missing provenance or license data:', ...issues.map((i) => `  - ${i}`)].join('\n'));
+    process.exit(1);
+  }
+  console.log(`✔ every skill under ${root} has an allowed license and a pinned upstream`);
+}
