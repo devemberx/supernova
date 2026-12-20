@@ -22,5 +22,13 @@
     "license": "MIT",
     "summary": "Write a failing test first, watch it fail, then write the minimal code.",
     "patches": []
+  },
+  "receiving-code-review": {
+    "url": "https://github.com/obra/superpowers",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "path": "skills/receiving-code-review",
+    "license": "MIT",
+    "summary": "Verify review feedback against the code before agreeing or changing it.",
+    "patches": []
   }
 }
