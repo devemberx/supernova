@@ -16,8 +16,8 @@ function tree(files: Record<string, string>): string {
   return root;
 }
 
-const upstream = (license: string, commit = sha) =>
-  JSON.stringify({ url: 'https://github.com/cursor/plugins', commit, path: 'pstack/skills/unslop', license });
+const upstream = (license: string, commit = sha, summary: unknown = 'Cut AI tells from any writing.') =>
+  JSON.stringify({ url: 'https://github.com/cursor/plugins', commit, path: 'pstack/skills/unslop', license, summary });
 
 test('a complete skill passes', () => {
   const root = tree({
@@ -47,4 +47,24 @@ test('missing provenance, license file or disallowed license fails', () => {
   assert.match(issues, /GPL-3\.0-only" is not allowed/);
   assert.match(issues, /c\/UPSTREAM\.json: "commit" must be a full/);
   assert.match(issues, /c has no LICENSE/);
+});
+
+test('summary is one short English line', () => {
+  const skill = (summary: unknown) => ({
+    'docs/skills/x/SKILL.md': 'x',
+    'docs/skills/x/UPSTREAM.json': upstream('MIT', sha, summary),
+    'docs/skills/x/LICENSE': 'MIT License',
+  });
+  assert.deepEqual(lintPluginTree(tree(skill('x'.repeat(80)))), []);
+  const missing = tree({
+    'docs/skills/x/SKILL.md': 'x',
+    'docs/skills/x/UPSTREAM.json': JSON.stringify({ url: 'https://github.com/cursor/plugins', commit: sha, license: 'MIT' }),
+    'docs/skills/x/LICENSE': 'MIT License',
+  });
+  assert.match(lintPluginTree(missing).join('\n'), /"summary" must describe the skill/);
+  assert.match(lintPluginTree(tree(skill(null))).join('\n'), /"summary" must describe the skill/);
+  assert.match(lintPluginTree(tree(skill('  '))).join('\n'), /"summary" must describe the skill/);
+  assert.match(lintPluginTree(tree(skill('x'.repeat(81)))).join('\n'), /81 characters; keep it within 80/);
+  assert.match(lintPluginTree(tree(skill('one\ntwo'))).join('\n'), /must be one line/);
+  assert.match(lintPluginTree(tree(skill('\ud55c\uad6d\uc5b4 \uc124\uba85'))).join('\n'), /non-Latin/);
 });
