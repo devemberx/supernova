@@ -172,7 +172,7 @@ If a step fails, nothing is published. Delete the tag, fix the problem, and tag 
 | `.github/workflows/post-merge-audit.yml` | on every push to `main` | every commit that reached `main`, skill sources and licenses, `CATALOG.md`, and the agent manifests |
 | `.github/workflows/release.yml` | on every pushed `stardust@vX.Y.Z` tag | the tag, version and bump, tests and licenses, then publishes the release |
 
-The `main` ruleset requires the `PR checks` status check from `pr-checks.yml`. That workflow runs the checker from the base branch, so a change to `scripts/lint/` takes effect in CI only after it merges.
+The `main` ruleset requires the `PR checks` status check from `pr-checks.yml`. That workflow runs the checker from the base branch, so a change to `scripts/lint/` takes effect in CI only after it merges. When a PR changes the code that generates `CATALOG.md` or the agent manifests, that check only reports in the PR, and the post-merge audit runs the new code.
 
 Git hooks do not run for `git revert --no-edit`, `git cherry-pick`, `git rebase --autosquash`, or `git am`. CI still checks those commits.
 
