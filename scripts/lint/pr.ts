@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   formatIssues,
@@ -10,6 +11,7 @@ import {
   parsePrTemplate,
   type Issue,
 } from './rules.ts';
+import { lintPatchRecord, sourcesLabel } from './sources.ts';
 
 const { values } = parseArgs({
   options: {
@@ -18,10 +20,15 @@ const { values } = parseArgs({
     github: { type: 'boolean', default: false },
     template: { type: 'string', default: '.github/pull_request_template.md' },
     branch: { type: 'string' },
+    root: { type: 'string', default: '.' },
   },
 });
 
 const template = parsePrTemplate(readFileSync(values.template, 'utf8'));
+const readBundleSources = (bundle: string) => {
+  const file = join(values.root, sourcesLabel(bundle));
+  return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
+};
 const issues: Issue[] = [];
 let title: string;
 let body: string;
@@ -46,7 +53,10 @@ if (values.github) {
     .filter(Boolean)
     .map((line) => JSON.parse(line) as { sha: string; message: string });
   for (const { sha, message } of messages) {
-    const found = lintCommitMessage(message, { ci: true });
+    const found = [
+      ...lintCommitMessage(message, { ci: true }),
+      ...lintPatchRecord(message.split('\n')[0], readBundleSources),
+    ];
     issues.push(...found.map((i) => `commit ${sha.slice(0, 7)}: ${i}`));
   }
 } else {

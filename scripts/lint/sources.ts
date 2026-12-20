@@ -24,6 +24,7 @@ export interface SkillDir {
 
 const SOURCE_KEYS = ['url', 'commit', 'path', 'license', 'summary', 'patches'];
 const LICENSE_FILE_RE = /^(LICEN[CS]E|COPYING)(\.(md|txt))?$/i;
+const PATCH_HEADER_RE = /^patch\((?<bundle>[a-z0-9-]+)\/(?<skill>[a-z0-9-]+)\)!?: /;
 
 function dirs(path: string): string[] {
   if (!existsSync(path)) return [];
@@ -122,6 +123,23 @@ export function lintPluginTree(root: string): Issue[] {
     }
   }
   return issues;
+}
+
+export function lintPatchRecord(header: string, readBundleSources: (bundle: string) => string | undefined): Issue[] {
+  const m = PATCH_HEADER_RE.exec(header.trim());
+  if (!m?.groups) return [];
+  const { bundle, skill } = m.groups;
+  const label = sourcesLabel(bundle);
+  const fix = `add a line to "patches" for "${skill}" in ${label} that says what changed`;
+  const raw = readBundleSources(bundle);
+  if (raw === undefined) return [`${label} does not exist; ${fix}`];
+  const { sources, issues } = parseSources(raw, label);
+  if (issues.length) return issues;
+  const entry = sources[skill];
+  if (!isRecord(entry) || !Array.isArray(entry.patches) || entry.patches.length === 0) {
+    return [`a patch commit changes the upstream skill, so ${fix}`];
+  }
+  return [];
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

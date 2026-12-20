@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: 24
       - name: Commit messages, branch name, PR title and body
-        run: node scripts/lint/pr.ts --github
+        run: node scripts/lint/pr.ts --github --root pr
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

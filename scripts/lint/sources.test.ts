@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { lintPluginTree } from './sources.ts';
+import { lintPatchRecord, lintPluginTree } from './sources.ts';
 
 const sha = 'a'.repeat(40);
 
@@ -105,4 +105,18 @@ test('patches is a list of short English lines, empty when the skill matches ups
   assert.match(check(['']), /"patches"\[0\] must be a non-empty line/);
   assert.match(check(['ok', 'x'.repeat(101)]), /"patches"\[1\] is 101 characters/);
   assert.match(check(['\uc218\uc815']), /non-Latin/);
+});
+
+test('a patch commit needs a patch note for its skill', () => {
+  const read = (sources: unknown) => (b: string) => (b === 'docs' ? JSON.stringify(sources) : undefined);
+  const noted = read({ unslop: source({ patches: ['Shorten the description'] }) });
+  const clean = read({ unslop: source() });
+  assert.deepEqual(lintPatchRecord('patch(docs/unslop): shorten the description', noted), []);
+  assert.deepEqual(lintPatchRecord('patch(docs/unslop)!: shorten the description (#12)', noted), []);
+  assert.deepEqual(lintPatchRecord('feat(docs/unslop): add unslop', clean), []);
+  assert.deepEqual(lintPatchRecord('sync(docs/unslop): upstream a -> b', clean), []);
+  assert.match(lintPatchRecord('patch(docs/unslop): shorten it', clean).join(), /add a line to "patches" for "unslop"/);
+  assert.match(lintPatchRecord('patch(docs/other): shorten it', noted).join(), /add a line to "patches" for "other"/);
+  assert.match(lintPatchRecord('patch(data/csv): fix', noted).join(), /plugins\/data\/sources\.json does not exist/);
+  assert.match(lintPatchRecord('patch(docs/unslop): fix', () => '{').join(), /is not valid JSON/);
 });
