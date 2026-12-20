@@ -1,0 +1,25 @@
+#!/bin/sh
+root=$(git rev-parse --show-toplevel)
+zero=0000000000000000000000000000000000000000
+status=0
+branches=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main)
+      if [ "$remote_sha" != "$zero" ]; then
+        echo "supernova: main only changes through squash-merged pull requests; push a feature branch instead." >&2
+        status=1
+      fi
+      ;;
+    refs/heads/*)
+      if [ "$local_sha" != "$zero" ]; then
+        branches="$branches ${remote_ref#refs/heads/}"
+      fi
+      ;;
+  esac
+done
+if [ -n "$branches" ]; then
+  . "$root/.githooks/require-node.sh"
+  node "$root/scripts/lint/branch.ts" $branches || status=1
+fi
+exit $status

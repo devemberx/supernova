@@ -1,0 +1,4 @@
+#!/bin/sh
+root=$(git rev-parse --show-toplevel)
+. "$root/.githooks/require-node.sh"
+exec node "$root/scripts/lint/commit-msg.ts" "$1"

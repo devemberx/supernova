@@ -1,0 +1,7 @@
+#!/bin/sh
+branch=$(git symbolic-ref --quiet --short HEAD)
+if [ "$branch" = "main" ] && git rev-parse --quiet --verify HEAD >/dev/null; then
+  echo "supernova: do not commit on main. Create a branch first, e.g. git switch -c feat/short-description" >&2
+  exit 1
+fi
+exit 0
