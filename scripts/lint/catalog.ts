@@ -73,7 +73,6 @@ function row(entry: CatalogEntry, repo: Repo): string {
   return [
     skillCell(entry, repo),
     cell(entry.source.summary),
-    entry.bundle,
     `\`${entry.source.commit.slice(0, 7)}\``,
     entry.autoInvoke ? 'yes' : 'no',
     entry.source.patches.length ? entry.source.patches.map(cell).join('<br>') : 'none',
@@ -97,8 +96,8 @@ export function renderCatalog(entries: CatalogEntry[]): string {
       '',
       `## [${name}](${repo.href})`,
       '',
-      '| Skill | Summary | Bundle | Commit | Auto-invoke | Local patches | License |',
-      '|---|---|---|---|---|---|---|',
+      '| Skill | Summary | Commit | Auto-invoke | Local patches | License |',
+      '|---|---|---|---|---|---|',
     );
     rows.sort((a, b) => byText(a.skill, b.skill) || byText(a.bundle, b.bundle));
     lines.push(...rows.map((entry) => row(entry, repo)));

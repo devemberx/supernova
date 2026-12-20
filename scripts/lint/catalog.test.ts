@@ -44,13 +44,13 @@ test('groups skills by upstream repository, with the summary right after the ski
   const md = renderCatalog(readCatalog(root));
   assert.match(md, /^## \[cursor\/plugins\]\(https:\/\/github\.com\/cursor\/plugins\)$/m);
   assert.match(md, /^## \[gitlab\.com\/a\/b\]\(https:\/\/gitlab\.com\/a\/b\)$/m);
-  assert.match(md, /^\| Skill \| Summary \| Bundle \| Commit \| Auto-invoke \| Local patches \| License \|$/m);
+  assert.match(md, /^\| Skill \| Summary \| Commit \| Auto-invoke \| Local patches \| License \|$/m);
   assert.match(
     md,
-    /^\| \[unslop\]\(https:\/\/github\.com\/cursor\/plugins\/tree\/a1b2c3d0{33}\/pstack\/skills\/unslop\) \| Cut AI tells from any writing\. \| docs \| `a1b2c3d` \| no \| none \| MIT \|$/m,
+    /^\| \[unslop\]\(https:\/\/github\.com\/cursor\/plugins\/tree\/a1b2c3d0{33}\/pstack\/skills\/unslop\) \| Cut AI tells from any writing\. \| `a1b2c3d` \| no \| none \| MIT \|$/m,
   );
-  assert.match(md, /^\| \[tdd\]\(\S+\) \| Red, green \\\| refactor\. \| debugging \| `a1b2c3d` \| yes \| Drop the pstack: prefix<br>Use Claude Code tool names \| Apache-2\.0 \|$/m);
-  assert.match(md, /^\| csv \| Read CSV files\. \| data \| `a1b2c3d` \| yes \| none \| MIT \|$/m);
+  assert.match(md, /^\| \[tdd\]\(\S+\) \| Red, green \\\| refactor\. \| `a1b2c3d` \| yes \| Drop the pstack: prefix<br>Use Claude Code tool names \| Apache-2\.0 \|$/m);
+  assert.match(md, /^\| csv \| Read CSV files\. \| `a1b2c3d` \| yes \| none \| MIT \|$/m);
   assert.ok(md.indexOf('## [cursor/plugins]') < md.indexOf('## [gitlab.com/a/b]'));
   assert.ok(md.indexOf('[tdd]') < md.indexOf('[unslop]'));
   assert.equal(md.match(/^## /gm)?.length, 2);
