@@ -9,4 +9,5 @@ Auto-invoke `no` means that the skill sets `disable-model-invocation: true`. An 
 
 | Skill | Summary | Commit | Auto-invoke | Local patches | License |
 |---|---|---|---|---|---|
+| [systematic-debugging](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/systematic-debugging) | Find the root cause in four phases before proposing any fix. | `522986d` | yes | none | MIT |
 | [verification-before-completion](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/verification-before-completion) | Run the check and read its output before claiming that work is done. | `522986d` | yes | none | MIT |

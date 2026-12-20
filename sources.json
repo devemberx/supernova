@@ -6,5 +6,13 @@
     "license": "MIT",
     "summary": "Run the check and read its output before claiming that work is done.",
     "patches": []
+  },
+  "systematic-debugging": {
+    "url": "https://github.com/obra/superpowers",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "path": "skills/systematic-debugging",
+    "license": "MIT",
+    "summary": "Find the root cause in four phases before proposing any fix.",
+    "patches": []
   }
 }
