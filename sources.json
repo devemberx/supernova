@@ -1,0 +1,34 @@
+{
+  "verification-before-completion": {
+    "url": "https://github.com/obra/superpowers",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "path": "skills/verification-before-completion",
+    "license": "MIT",
+    "summary": "Run the check and read its output before claiming that work is done.",
+    "patches": []
+  },
+  "systematic-debugging": {
+    "url": "https://github.com/obra/superpowers",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "path": "skills/systematic-debugging",
+    "license": "MIT",
+    "summary": "Find the root cause in four phases before proposing any fix.",
+    "patches": []
+  },
+  "test-driven-development": {
+    "url": "https://github.com/obra/superpowers",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "path": "skills/test-driven-development",
+    "license": "MIT",
+    "summary": "Write a failing test first, watch it fail, then write the minimal code.",
+    "patches": []
+  },
+  "receiving-code-review": {
+    "url": "https://github.com/obra/superpowers",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "path": "skills/receiving-code-review",
+    "license": "MIT",
+    "summary": "Verify review feedback against the code before agreeing or changing it.",
+    "patches": []
+  }
+}
