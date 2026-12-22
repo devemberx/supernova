@@ -46,5 +46,13 @@
     "license": "MIT",
     "summary": "Restate the last reply in plain words, without jargon.",
     "patches": []
+  },
+  "ketchup": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/ketchup",
+    "license": "MIT",
+    "summary": "Catch the user up on what changed and list every call that waits on them.",
+    "patches": []
   }
 }
