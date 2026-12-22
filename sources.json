@@ -38,5 +38,13 @@
     "license": "MIT",
     "summary": "Edit text against 33 numbered rules that remove common AI writing patterns.",
     "patches": []
+  },
+  "bro": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/bro",
+    "license": "MIT",
+    "summary": "Restate the last reply in plain words, without jargon.",
+    "patches": []
   }
 }
