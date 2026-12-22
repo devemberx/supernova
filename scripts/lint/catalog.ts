@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { lintPluginTree, listSkills, readSources, type Source } from './sources.ts';
+import { autoInvoke, lintPluginTree, listSkills, readSources, type Source } from './sources.ts';
 import { normalizeNewlines } from './rules.ts';
 
 export interface CatalogEntry {
@@ -18,8 +18,6 @@ interface Repo {
 }
 
 const GITHUB_REPO_RE = /^https:\/\/github\.com\/([^/\s]+\/[^/\s]+)$/;
-const FRONT_MATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
-const MANUAL_ONLY_RE = /^disable-model-invocation:\s*["']?true["']?\s*(#.*)?$/m;
 
 const HEADER = [
   '# Skill catalog',
@@ -29,11 +27,6 @@ const HEADER = [
   '',
   'Auto-invoke `no` means that the skill sets `disable-model-invocation: true`. An agent that supports this field does not load the skill on its own, so you invoke it yourself.',
 ];
-
-export function autoInvoke(skillMd: string): boolean {
-  const front = FRONT_MATTER_RE.exec(skillMd)?.[1] ?? '';
-  return !MANUAL_ONLY_RE.test(front);
-}
 
 export function readCatalog(root: string): CatalogEntry[] {
   const sources = readSources(root);

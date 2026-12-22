@@ -114,6 +114,9 @@ Put each skill in `skills/<skill>/`, and keep the upstream license file next to 
 - Set `license` to one of these SPDX ids: `MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `0BSD`, or `CC-BY-4.0`.
 - Write `summary` yourself, as one English line of at most 80 characters. Do not copy the upstream `description`. It usually says when to trigger the skill, not what the skill does.
 - List each change you make to the upstream files in `patches`, as one English line of at most 100 characters. Leave it as `[]` when the files match the pinned commit.
+- When a skill names a manual-only skill in this plugin, link that skill's `SKILL.md` by relative path on the same line, such as `[**unslop**](../unslop/SKILL.md)`. Agents cannot load a manual-only skill by name.
+- When a skill calls another skill as `<plugin>:<skill>`, use `stardust` as the plugin, such as `stardust:test-driven-development`. Upstream skills often name their own plugin.
+- CI fails on either problem. Fix it in a `patch(skill)` commit.
 
 Add a skill in two steps, so the history shows what differs from upstream:
 
@@ -168,8 +171,8 @@ If a step fails, nothing is published. Delete the tag, fix the problem, and tag 
 |---|---|---|
 | Git hooks in `.githooks/` | on commit and push | commit messages, commits on `main`, pushes to `main`, and branch names. The pre-commit hook also regenerates `CATALOG.md` and the agent manifests. |
 | Agent hook `scripts/hooks/guard.sh` | before each shell command and file edit in Claude Code and Codex | skipped hooks, git config that changes hooks or aliases, branch and tag names, pushes to `main`, `gh pr` and `gh release` commands, `gh api` writes and repository settings, merges of PRs that change the checks, and changes to the files that run the checks |
-| `.github/workflows/pr-checks.yml` | on every PR | every commit, the branch name, the PR title and body, `patch` commits against `patches`, skill sources and licenses, `CATALOG.md`, and the agent manifests |
-| `.github/workflows/post-merge-audit.yml` | on every push to `main` | every commit that reached `main`, skill sources and licenses, `CATALOG.md`, and the agent manifests |
+| `.github/workflows/pr-checks.yml` | on every PR | every commit, the branch name, the PR title and body, `patch` commits against `patches`, skill sources, licenses, and references between skills, `CATALOG.md`, and the agent manifests |
+| `.github/workflows/post-merge-audit.yml` | on every push to `main` | every commit that reached `main`, skill sources, licenses, and references between skills, `CATALOG.md`, and the agent manifests |
 | `.github/workflows/release.yml` | on every pushed `stardust@vX.Y.Z` tag | the tag, version and bump, tests and licenses, then publishes the release |
 
 The `main` ruleset requires the `PR checks` status check from `pr-checks.yml`. That workflow runs the checker from the base branch, so a change to `scripts/lint/` takes effect in CI only after it merges. When a PR changes the code that generates `CATALOG.md` or the agent manifests, that check only reports in the PR, and the post-merge audit runs the new code.

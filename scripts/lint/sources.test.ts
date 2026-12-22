@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { lintPatchRecord, lintPluginTree } from './sources.ts';
+import { lintPatchRecord, lintPluginTree, lintSkillReferences } from './sources.ts';
 
 const sha = 'a'.repeat(40);
 
@@ -119,4 +119,72 @@ test('a patch commit needs a patch note for its skill', () => {
   assert.match(lintPatchRecord('patch(other): shorten it', noted).join(), /add a line to "patches" for "other"/);
   assert.match(lintPatchRecord('patch(csv): fix', () => undefined).join(), /sources\.json does not exist/);
   assert.match(lintPatchRecord('patch(unslop): fix', () => '{').join(), /is not valid JSON/);
+});
+
+const writer = (files: Record<string, string>) =>
+  tree({
+    '.claude-plugin/plugin.json': '{"name":"stardust"}',
+    'skills/unslop/SKILL.md': '---\nname: unslop\ndisable-model-invocation: true\n---',
+    'skills/tdd/SKILL.md': '---\nname: tdd\n---',
+    'skills/tw/SKILL.md': '---\nname: tw\n---',
+    ...files,
+  });
+
+const refsIn = (line: string) => lintSkillReferences(writer({ 'skills/tw/SKILL.md': line }));
+
+test('a skill that names a manual-only skill links its SKILL.md', () => {
+  for (const line of [
+    'Apply the **unslop** skill.',
+    'Run `/unslop` first.',
+    'Use `unslop` here.',
+    'Use the `stardust:unslop` skill.',
+    'Apply the unslop skill.',
+  ]) {
+    assert.deepEqual(
+      refsIn(line),
+      ['skills/tw/SKILL.md:1 names the manual-only skill "unslop" without a link; link it as ../unslop/SKILL.md, since agents cannot load it by name'],
+      line,
+    );
+  }
+});
+
+test('a skill may call an auto-invoked skill by name, with this plugin as the prefix', () => {
+  for (const line of ['Use the **tdd** skill.', 'Use `tdd`.', 'Use the `stardust:tdd` skill.', 'Use [`superpowers:tdd`](../tdd/SKILL.md).']) {
+    assert.deepEqual(refsIn(line), [], line);
+  }
+  assert.deepEqual(refsIn('Use the `superpowers:tdd` skill.'), [
+    'skills/tw/SKILL.md:1 calls "tdd" as "superpowers:tdd"; write "stardust:tdd" or link ../tdd/SKILL.md',
+  ]);
+});
+
+test('links, other words and unbundled skills pass the reference check', () => {
+  for (const line of [
+    'Apply the [**unslop**](../unslop/SKILL.md) skill.',
+    'Run [`/unslop`](../unslop) first.',
+    'Write unslopped prose.',
+    'Use `unslop-extra` and superpowers:unslop-extra.',
+    'Use the **grilling** skill.',
+  ]) {
+    assert.deepEqual(refsIn(line), [], line);
+  }
+  assert.deepEqual(lintSkillReferences(writer({ 'skills/unslop/SKILL.md': 'The **unslop** rules.' })), []);
+});
+
+test('a link from a nested file is relative to that file', () => {
+  const nested = (line: string) => lintSkillReferences(writer({ 'skills/tw/references/style.md': line }));
+  assert.deepEqual(nested('See [**unslop**](../../unslop/SKILL.md).'), []);
+  assert.deepEqual(nested('See [**unslop**](../unslop/SKILL.md).'), [
+    'skills/tw/references/style.md:1 names the manual-only skill "unslop" without a link; link it as ../../unslop/SKILL.md, since agents cannot load it by name',
+  ]);
+});
+
+test('the plugin tree check includes the reference check', () => {
+  const root = tree({
+    'skills/unslop/SKILL.md': '---\ndisable-model-invocation: true\n---',
+    'skills/unslop/LICENSE': 'MIT License',
+    'skills/tw/SKILL.md': 'Apply the **unslop** skill.',
+    'skills/tw/LICENSE': 'MIT License',
+    'sources.json': JSON.stringify({ unslop: source(), tw: source() }),
+  });
+  assert.match(issuesOf(root), /skills\/tw\/SKILL\.md:1 names the manual-only skill "unslop" without a link/);
 });
