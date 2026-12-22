@@ -14,6 +14,12 @@ Auto-invoke `no` means that the skill sets `disable-model-invocation: true`. An 
 | [technical-writing](https://github.com/backnotprop/pstack/tree/8dc8b6a4d148e04599f0f09ea5043e7a8f87a343/skills/technical-writing) | Write docs, PR descriptions and commit messages to a layered style standard. | `8dc8b6a` | no | Link unslop by its SKILL.md path, since agents cannot invoke a manual-only skill by name. | MIT |
 | [unslop](https://github.com/backnotprop/pstack/tree/8dc8b6a4d148e04599f0f09ea5043e7a8f87a343/skills/unslop) | Edit text against 33 numbered rules that remove common AI writing patterns. | `8dc8b6a` | no | none | MIT |
 
+## [mattpocock/skills](https://github.com/mattpocock/skills)
+
+| Skill | Summary | Commit | Auto-invoke | Local patches | License |
+|---|---|---|---|---|---|
+| [grilling](https://github.com/mattpocock/skills/tree/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/productivity/grilling) | Interview the user in rounds of numbered questions until a plan is settled. | `6634aff` | yes | none | MIT |
+
 ## [obra/superpowers](https://github.com/obra/superpowers)
 
 | Skill | Summary | Commit | Auto-invoke | Local patches | License |
