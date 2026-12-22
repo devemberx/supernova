@@ -30,5 +30,13 @@
     "license": "MIT",
     "summary": "Verify review feedback against the code before agreeing or changing it.",
     "patches": []
+  },
+  "unslop": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/unslop",
+    "license": "MIT",
+    "summary": "Edit text against 33 numbered rules that remove common AI writing patterns.",
+    "patches": []
   }
 }

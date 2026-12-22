@@ -5,6 +5,12 @@ Every skill in supernova, grouped by the repository it comes from.
 
 Auto-invoke `no` means that the skill sets `disable-model-invocation: true`. An agent that supports this field does not load the skill on its own, so you invoke it yourself.
 
+## [backnotprop/pstack](https://github.com/backnotprop/pstack)
+
+| Skill | Summary | Commit | Auto-invoke | Local patches | License |
+|---|---|---|---|---|---|
+| [unslop](https://github.com/backnotprop/pstack/tree/8dc8b6a4d148e04599f0f09ea5043e7a8f87a343/skills/unslop) | Edit text against 33 numbered rules that remove common AI writing patterns. | `8dc8b6a` | no | none | MIT |
+
 ## [obra/superpowers](https://github.com/obra/superpowers)
 
 | Skill | Summary | Commit | Auto-invoke | Local patches | License |
