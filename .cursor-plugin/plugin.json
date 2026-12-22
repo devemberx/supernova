@@ -1,0 +1,10 @@
+{
+  "name": "stardust",
+  "version": "0.1.0",
+  "description": "Useful general-purpose skills for coding agents, gathered from public repositories.",
+  "author": {
+    "name": "devemberx"
+  },
+  "homepage": "https://github.com/devemberx/supernova",
+  "repository": "https://github.com/devemberx/supernova"
+}

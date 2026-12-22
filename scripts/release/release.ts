@@ -23,6 +23,7 @@ export const PLUGIN_PATHS = [
   '.codex-plugin',
   '.agents',
   '.antigravity-plugin',
+  '.cursor-plugin',
   'gemini-extension.json',
 ];
 
