@@ -46,8 +46,6 @@ grok plugin marketplace add devemberx/supernova
 grok plugin install stardust@supernova
 ```
 
-`grok` is the terminal app of Cursor, now named Grok Build. The Cursor desktop app installs plugins only from its own marketplace, which does not list stardust. To use stardust there, run `git clone https://github.com/devemberx/supernova ~/.cursor/plugins/local/stardust`, then run **Developer: Reload Window**. On Enterprise, an admin must first turn on **Allow local plugin imports**.
-
 ## Skills
 
 [CATALOG.md](CATALOG.md) lists every skill, grouped by the repository it comes from. For each skill, it shows a summary, the pinned upstream commit, whether the agent loads the skill on its own, what supernova changed in it, and the license.
