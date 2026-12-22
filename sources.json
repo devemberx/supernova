@@ -61,6 +61,8 @@
     "path": "skills/technical-writing",
     "license": "MIT",
     "summary": "Write docs, PR descriptions and commit messages to a layered style standard.",
-    "patches": []
+    "patches": [
+      "Link unslop by its SKILL.md path, since agents cannot invoke a manual-only skill by name."
+    ]
   }
 }
