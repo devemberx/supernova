@@ -140,6 +140,7 @@ Each agent reads its own manifest:
 | `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json` | Codex |
 | `gemini-extension.json` | Gemini CLI |
 | `.antigravity-plugin/plugin.json` | Antigravity CLI |
+| `.cursor-plugin/plugin.json` | Cursor |
 
 Edit only `.claude-plugin/plugin.json`. `npm run manifests` generates the other files from it, and the pre-commit hook runs it when you stage any of them or `scripts/lint/manifests.ts`. CI fails if a generated file does not match.
 
