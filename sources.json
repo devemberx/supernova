@@ -90,5 +90,13 @@
     "license": "MIT",
     "summary": "Explain why code is shaped as it is, citing its commits and PR discussions.",
     "patches": []
+  },
+  "in-your-own-words": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/in-your-own-words",
+    "license": "MIT",
+    "summary": "Restate the user's goal and problem in the agent's own words.",
+    "patches": []
   }
 }
