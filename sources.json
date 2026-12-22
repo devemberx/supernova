@@ -54,5 +54,13 @@
     "license": "MIT",
     "summary": "Catch the user up on what changed and list every call that waits on them.",
     "patches": []
+  },
+  "technical-writing": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/technical-writing",
+    "license": "MIT",
+    "summary": "Write docs, PR descriptions and commit messages to a layered style standard.",
+    "patches": []
   }
 }
