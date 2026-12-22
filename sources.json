@@ -74,5 +74,13 @@
     "license": "MIT",
     "summary": "Interview the user in rounds of numbered questions until a plan is settled.",
     "patches": []
+  },
+  "how": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/how",
+    "license": "MIT",
+    "summary": "Explain how a part of the codebase works, through a read-only subagent.",
+    "patches": []
   }
 }
