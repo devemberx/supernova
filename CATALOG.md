@@ -14,6 +14,7 @@ Auto-invoke `no` means that the skill sets `disable-model-invocation: true`. An 
 | [ketchup](https://github.com/backnotprop/pstack/tree/8dc8b6a4d148e04599f0f09ea5043e7a8f87a343/skills/ketchup) | Catch the user up on what changed and list every call that waits on them. | `8dc8b6a` | no | none | MIT |
 | [technical-writing](https://github.com/backnotprop/pstack/tree/8dc8b6a4d148e04599f0f09ea5043e7a8f87a343/skills/technical-writing) | Write docs, PR descriptions and commit messages to a layered style standard. | `8dc8b6a` | no | Link unslop by its SKILL.md path, since agents cannot invoke a manual-only skill by name. | MIT |
 | [unslop](https://github.com/backnotprop/pstack/tree/8dc8b6a4d148e04599f0f09ea5043e7a8f87a343/skills/unslop) | Edit text against 33 numbered rules that remove common AI writing patterns. | `8dc8b6a` | no | none | MIT |
+| [why](https://github.com/backnotprop/pstack/tree/8dc8b6a4d148e04599f0f09ea5043e7a8f87a343/skills/why) | Explain why code is shaped as it is, citing its commits and PR discussions. | `8dc8b6a` | no | none | MIT |
 
 ## [mattpocock/skills](https://github.com/mattpocock/skills)
 

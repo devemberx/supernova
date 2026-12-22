@@ -82,5 +82,13 @@
     "license": "MIT",
     "summary": "Explain how a part of the codebase works, through a read-only subagent.",
     "patches": []
+  },
+  "why": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/why",
+    "license": "MIT",
+    "summary": "Explain why code is shaped as it is, citing its commits and PR discussions.",
+    "patches": []
   }
 }
