@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLOWED_LICENSES, findNonLatin, type Issue } from './rules.ts';
+import { PLUGIN_MANIFEST } from './manifests.ts';
 
 export const SOURCES_FILE = 'sources.json';
 export const SKILLS_DIR = 'skills';
@@ -91,6 +92,82 @@ export function readSources(root: string): Record<string, Source> {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
 }
 
+function markdownFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return markdownFiles(path);
+    return name.endsWith('.md') ? [path] : [];
+  });
+}
+
+const FRONT_MATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
+const MANUAL_ONLY_RE = /^disable-model-invocation:\s*["']?true["']?\s*(#.*)?$/m;
+
+export function autoInvoke(skillMd: string): boolean {
+  const front = FRONT_MATTER_RE.exec(skillMd)?.[1] ?? '';
+  return !MANUAL_ONLY_RE.test(front);
+}
+
+function pluginName(root: string): string | undefined {
+  const file = join(root, PLUGIN_MANIFEST);
+  if (!existsSync(file)) return undefined;
+  try {
+    const { name } = JSON.parse(readFileSync(file, 'utf8'));
+    return typeof name === 'string' ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function referencePattern(skill: string): RegExp {
+  const name = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(
+    `\\*\\*${name}\\*\\*|\`/?${name}\`|(?<![\\w/.-])([a-z0-9-]+):${name}(?![\\w-])|\\bthe ${name} skill\\b`,
+    'gi',
+  );
+}
+
+export function lintSkillReferences(root: string): Issue[] {
+  const skills = listSkills(root).map((s) => {
+    const md = join(s.dir, 'SKILL.md');
+    return { ...s, manual: existsSync(md) && !autoInvoke(readFileSync(md, 'utf8')), pattern: referencePattern(s.skill) };
+  });
+  const plugin = pluginName(root);
+  const issues: Issue[] = [];
+  for (const { skill, dir } of skills) {
+    for (const file of markdownFiles(dir)) {
+      const where = `${SKILLS_DIR}/${skill}/${relative(dir, file).split(sep).join('/')}`;
+      readFileSync(file, 'utf8')
+        .split(/\r?\n/)
+        .forEach((line, i) => {
+          for (const other of skills) {
+            if (other.skill === skill) continue;
+            const refs = [...line.matchAll(other.pattern)];
+            if (!refs.length) continue;
+            const target = relative(dirname(file), other.dir).split(sep).join('/');
+            if (line.includes(`(${target}/`) || line.includes(`(${target})`)) continue;
+            const at = `${where}:${i + 1}`;
+            if (other.manual) {
+              issues.push(
+                `${at} names the manual-only skill "${other.skill}" without a link; ` +
+                  `link it as ${target}/SKILL.md, since agents cannot load it by name`,
+              );
+              continue;
+            }
+            const prefix = refs.map((m) => m[1]).find((p) => p !== undefined && p !== plugin);
+            if (prefix !== undefined) {
+              issues.push(
+                `${at} calls "${other.skill}" as "${prefix}:${other.skill}"; ` +
+                  `write "${plugin ?? '<plugin>'}:${other.skill}" or link ${target}/SKILL.md`,
+              );
+            }
+          }
+        });
+    }
+  }
+  return issues;
+}
+
 export function lintPluginTree(root: string): Issue[] {
   const issues: Issue[] = [];
   const skills = listSkills(root).map((s) => s.skill);
@@ -114,6 +191,7 @@ export function lintPluginTree(root: string): Issue[] {
   for (const name of Object.keys(sources)) {
     if (!skills.includes(name)) issues.push(`${SOURCES_FILE} lists "${name}", but ${SKILLS_DIR}/${name} does not exist`);
   }
+  issues.push(...lintSkillReferences(root));
   return issues;
 }
 
@@ -137,8 +215,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const root = process.argv[2] ?? '.';
   const issues = lintPluginTree(root);
   if (issues.length) {
-    console.error(['✖ vendored skills are missing source or license data:', ...issues.map((i) => `  - ${i}`)].join('\n'));
+    console.error(['✖ vendored skills fail the source, license, or skill reference checks:', ...issues.map((i) => `  - ${i}`)].join('\n'));
     process.exit(1);
   }
-  console.log(`✔ every skill in ${join(root, SKILLS_DIR)} has an allowed license and a pinned source`);
+  console.log(`✔ every skill in ${join(root, SKILLS_DIR)} has an allowed license, a pinned source, and skill references that agents can follow`);
 }

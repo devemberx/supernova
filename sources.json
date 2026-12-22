@@ -13,7 +13,9 @@
     "path": "skills/systematic-debugging",
     "license": "MIT",
     "summary": "Find the root cause in four phases before proposing any fix.",
-    "patches": []
+    "patches": [
+      "Call test-driven-development and verification-before-completion as stardust: skills."
+    ]
   },
   "test-driven-development": {
     "url": "https://github.com/obra/superpowers",
@@ -30,5 +32,39 @@
     "license": "MIT",
     "summary": "Verify review feedback against the code before agreeing or changing it.",
     "patches": []
+  },
+  "unslop": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/unslop",
+    "license": "MIT",
+    "summary": "Edit text against 33 numbered rules that remove common AI writing patterns.",
+    "patches": []
+  },
+  "bro": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/bro",
+    "license": "MIT",
+    "summary": "Restate the last reply in plain words, without jargon.",
+    "patches": []
+  },
+  "ketchup": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/ketchup",
+    "license": "MIT",
+    "summary": "Catch the user up on what changed and list every call that waits on them.",
+    "patches": []
+  },
+  "technical-writing": {
+    "url": "https://github.com/backnotprop/pstack",
+    "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+    "path": "skills/technical-writing",
+    "license": "MIT",
+    "summary": "Write docs, PR descriptions and commit messages to a layered style standard.",
+    "patches": [
+      "Link unslop by its SKILL.md path, since agents cannot invoke a manual-only skill by name."
+    ]
   }
 }

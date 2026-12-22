@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { autoInvoke, readCatalog, renderCatalog } from './catalog.ts';
+import { readCatalog, renderCatalog } from './catalog.ts';
+import { autoInvoke } from './sources.ts';
 
 const sha = 'a1b2c3d'.padEnd(40, '0');
 
