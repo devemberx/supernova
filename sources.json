@@ -13,7 +13,9 @@
     "path": "skills/systematic-debugging",
     "license": "MIT",
     "summary": "Find the root cause in four phases before proposing any fix.",
-    "patches": []
+    "patches": [
+      "Call test-driven-development and verification-before-completion as stardust: skills."
+    ]
   },
   "test-driven-development": {
     "url": "https://github.com/obra/superpowers",
