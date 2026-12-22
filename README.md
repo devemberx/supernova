@@ -1,6 +1,6 @@
 # supernova
 
-supernova gathers useful general-purpose skills from public repositories into one plugin, stardust, for Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, and Antigravity CLI. Install it instead of several large plugins whose other skills you do not use.
+supernova gathers useful general-purpose skills from public repositories into one plugin, stardust, for Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Antigravity CLI, and Cursor. Install it instead of several large plugins whose other skills you do not use.
 
 ## Install
 
@@ -38,6 +38,14 @@ gemini extensions install https://github.com/devemberx/supernova
 ```sh
 agy plugin install https://github.com/devemberx/supernova
 ```
+
+**Cursor**
+
+```sh
+git clone https://github.com/devemberx/supernova ~/.cursor/plugins/local/stardust
+```
+
+Then run **Developer: Reload Window** in Cursor. To update, run `git -C ~/.cursor/plugins/local/stardust pull`. On Cursor Enterprise, an admin must first turn on **Allow local plugin imports**.
 
 ## Skills
 
