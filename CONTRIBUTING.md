@@ -138,7 +138,6 @@ Each agent reads its own manifest:
 | `.claude-plugin/plugin.json` | Claude Code and GitHub Copilot CLI |
 | `.claude-plugin/marketplace.json` | Claude Code and GitHub Copilot CLI |
 | `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json` | Codex |
-| `gemini-extension.json` | Gemini CLI |
 | `.antigravity-plugin/plugin.json` | Antigravity CLI |
 | `.cursor-plugin/plugin.json` | Cursor |
 
@@ -156,7 +155,7 @@ The tag starts `.github/workflows/release.yml`, which:
 1. Checks that the tag points at `main`, matches `plugin.json`, and is greater than the previous published release, with a bump that fits the changes (table below).
 2. Runs the harness tests, the license check, and the manifest check.
 3. Writes the release notes from the commits that changed `skills/`, `sources.json`, or a manifest, grouped by type.
-4. Publishes a GitHub release with the notes and `stardust-vX.Y.Z.zip`, which holds only the plugin files. Gemini CLI can install from this archive. A version with a suffix such as `-rc.1` is published as a pre-release.
+4. Publishes a GitHub release with the notes and `stardust-vX.Y.Z.zip`, which holds only the plugin files. A version with a suffix such as `-rc.1` is published as a pre-release.
 
 If a step fails, nothing is published. Delete the tag, fix the problem, and tag again.
 

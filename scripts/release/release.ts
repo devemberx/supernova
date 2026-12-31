@@ -24,7 +24,6 @@ export const PLUGIN_PATHS = [
   '.agents',
   '.antigravity-plugin',
   '.cursor-plugin',
-  'gemini-extension.json',
 ];
 
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;

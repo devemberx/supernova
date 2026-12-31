@@ -70,7 +70,6 @@ export function renderManifests(m: PluginManifest): Record<string, string> {
     '.codex-plugin/plugin.json': json({ name, version, description, author, homepage, repository, skills: './skills/' }),
     '.antigravity-plugin/plugin.json': json({ name, version, description, author, homepage, repository }),
     '.cursor-plugin/plugin.json': json({ name, version, description, author: { name: author.name }, homepage, repository }),
-    'gemini-extension.json': json({ name, version, description }),
   };
 }
 
