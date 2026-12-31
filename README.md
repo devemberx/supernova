@@ -1,6 +1,6 @@
 # supernova
 
-supernova gathers useful general-purpose skills from public repositories into one plugin, stardust, for Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Antigravity CLI, and Cursor. Install it instead of several large plugins whose other skills you do not use.
+supernova gathers useful general-purpose skills from public repositories into one plugin, stardust, for Claude Code, Codex, GitHub Copilot CLI, Antigravity CLI, and Grok Build (formerly Cursor). Install it instead of several large plugins whose other skills you do not use.
 
 ## Install
 
@@ -27,24 +27,20 @@ copilot plugin marketplace add devemberx/supernova
 copilot plugin install stardust@supernova
 ```
 
-**Gemini CLI**
-
-```sh
-gemini extensions install https://github.com/devemberx/supernova
-```
-
 **Antigravity CLI**
 
 ```sh
 agy plugin install https://github.com/devemberx/supernova
 ```
 
-**Cursor**
+**Grok Build (formerly Cursor)**
 
 ```sh
 grok plugin marketplace add devemberx/supernova
-grok plugin install stardust@supernova
+grok plugin install stardust@supernova --trust
 ```
+
+Grok requires `--trust` to confirm that you trust the plugin, because plugins can run code on your machine.
 
 ## Skills
 

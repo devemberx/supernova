@@ -32,7 +32,7 @@ test('manifest fields are checked', () => {
 });
 
 test('every agent gets the same name, and versioned manifests get the same version', () => {
-  for (const path of ['.codex-plugin/plugin.json', '.antigravity-plugin/plugin.json', '.cursor-plugin/plugin.json', 'gemini-extension.json']) {
+  for (const path of ['.codex-plugin/plugin.json', '.antigravity-plugin/plugin.json', '.cursor-plugin/plugin.json']) {
     assert.equal(parsed(path).name, 'stardust', path);
     assert.equal(parsed(path).version, '1.2.3', path);
     assert.equal(parsed(path).description, 'Useful skills.', path);
@@ -61,11 +61,11 @@ test('both marketplaces point at the repo root', () => {
 
 test('check mode lists missing and outdated files until they are written', () => {
   const root = mkdtempSync(join(tmpdir(), 'supernova-manifests-'));
-  assert.equal(staleManifests(root, manifest).length, 6);
+  assert.equal(staleManifests(root, manifest).length, 5);
   writeManifests(root, manifest);
   assert.deepEqual(staleManifests(root, manifest), []);
-  const file = join(root, 'gemini-extension.json');
+  const file = join(root, '.codex-plugin/plugin.json');
   writeFileSync(file, readFileSync(file, 'utf8').replace('1.2.3', '1.2.2'));
-  assert.deepEqual(staleManifests(root, manifest), ['gemini-extension.json']);
-  assert.deepEqual(staleManifests(root, { ...manifest, version: '2.0.0' }).length, 4);
+  assert.deepEqual(staleManifests(root, manifest), ['.codex-plugin/plugin.json']);
+  assert.deepEqual(staleManifests(root, { ...manifest, version: '2.0.0' }).length, 3);
 });
