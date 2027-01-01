@@ -143,6 +143,13 @@ Each agent reads its own manifest:
 
 Edit only `.claude-plugin/plugin.json`. `npm run manifests` generates the other files from it, and the pre-commit hook runs it when you stage any of them or `scripts/lint/manifests.ts`. CI fails if a generated file does not match.
 
+### Session start context
+
+At the start of a session, `bootstrap/session-start` prints [bootstrap/context.md](bootstrap/context.md) and the path of the skills folder. The text tells the agent which skills to load first and how to find a skill that another skill names. Claude Code and Codex add it to the model's context. The other agents do not run this hook.
+
+- When you add or remove a skill that agents load on their own, update `bootstrap/context.md`. `npm test` fails if the two do not match.
+- `bootstrap/hooks.json` declares the hook for both agents. Codex asks users to approve it in `/hooks`, and asks again when the declaration changes.
+
 ## Releases
 
 The plugin version is in `.claude-plugin/plugin.json`. To release it:
@@ -154,7 +161,7 @@ The tag starts `.github/workflows/release.yml`, which:
 
 1. Checks that the tag points at `main`, matches `plugin.json`, and is greater than the previous published release, with a bump that fits the changes (table below).
 2. Runs the harness tests, the license check, and the manifest check.
-3. Writes the release notes from the commits that changed `skills/`, `sources.json`, or a manifest, grouped by type.
+3. Writes the release notes from the commits that changed `skills/`, `bootstrap/`, `sources.json`, or a manifest, grouped by type.
 4. Publishes a GitHub release with the notes and `stardust-vX.Y.Z.zip`, which holds only the plugin files. A version with a suffix such as `-rc.1` is published as a pre-release.
 
 If a step fails, nothing is published. Delete the tag, fix the problem, and tag again.
