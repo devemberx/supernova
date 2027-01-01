@@ -20,6 +20,8 @@ codex plugin marketplace add devemberx/supernova
 codex plugin add stardust@supernova
 ```
 
+Then run `/hooks` in Codex and approve the stardust `SessionStart` hook. It tells the agent which skills to load first. The skills work without it, but Codex may load them less often.
+
 **GitHub Copilot CLI**
 
 ```sh

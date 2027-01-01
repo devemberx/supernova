@@ -18,6 +18,7 @@ export interface ParsedTag {
 
 export const PLUGIN_PATHS = [
   'skills',
+  'bootstrap',
   'sources.json',
   '.claude-plugin',
   '.codex-plugin',

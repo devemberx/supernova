@@ -7,5 +7,6 @@
     "url": "https://github.com/devemberx"
   },
   "homepage": "https://github.com/devemberx/supernova",
-  "repository": "https://github.com/devemberx/supernova"
+  "repository": "https://github.com/devemberx/supernova",
+  "hooks": "./bootstrap/hooks.json"
 }

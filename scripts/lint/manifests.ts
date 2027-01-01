@@ -14,8 +14,10 @@ export interface PluginManifest {
   author: { name: string; url?: string };
   homepage: string;
   repository: string;
+  hooks?: string;
 }
 
+const HOOKS_RE = /^\.\/(?:[\w-]+\/)*[\w-]+\.json$/;
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const HTTPS_RE = /^https:\/\/\S+$/;
@@ -39,6 +41,9 @@ export function lintManifest(data: unknown): Issue[] {
   for (const key of ['homepage', 'repository']) {
     if (typeof m[key] !== 'string' || !HTTPS_RE.test(m[key] as string)) issues.push(`${label}: "${key}" must be an https URL`);
   }
+  if (m.hooks !== undefined && (typeof m.hooks !== 'string' || !HOOKS_RE.test(m.hooks))) {
+    issues.push(`${label}: "hooks" must be a path such as ./bootstrap/hooks.json`);
+  }
   return issues;
 }
 
@@ -47,7 +52,7 @@ function json(value: unknown): string {
 }
 
 export function renderManifests(m: PluginManifest): Record<string, string> {
-  const { name, version, description, author, homepage, repository } = m;
+  const { name, version, description, author, homepage, repository, hooks } = m;
   return {
     '.claude-plugin/marketplace.json': json({
       name: MARKETPLACE_NAME,
@@ -67,7 +72,7 @@ export function renderManifests(m: PluginManifest): Record<string, string> {
         },
       ],
     }),
-    '.codex-plugin/plugin.json': json({ name, version, description, author, homepage, repository, skills: './skills/' }),
+    '.codex-plugin/plugin.json': json({ name, version, description, author, homepage, repository, skills: './skills/', hooks }),
     '.antigravity-plugin/plugin.json': json({ name, version, description, author, homepage, repository }),
     '.cursor-plugin/plugin.json': json({ name, version, description, author: { name: author.name }, homepage, repository }),
   };
