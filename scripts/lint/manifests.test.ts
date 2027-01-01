@@ -41,6 +41,20 @@ test('every agent gets the same name, and versioned manifests get the same versi
   assert.equal(parsed('.cursor-plugin/plugin.json').skills, undefined);
 });
 
+test('only Codex shares the hooks file that the Claude manifest names', () => {
+  const rendered = renderManifests({ ...manifest, hooks: './bootstrap/hooks.json' });
+  assert.equal(JSON.parse(rendered['.codex-plugin/plugin.json']).hooks, './bootstrap/hooks.json');
+  assert.equal(JSON.parse(rendered['.antigravity-plugin/plugin.json']).hooks, undefined);
+  assert.equal(JSON.parse(rendered['.cursor-plugin/plugin.json']).hooks, undefined);
+});
+
+test('the hooks field is optional but must be a relative JSON path', () => {
+  assert.deepEqual(lintManifest({ ...manifest, hooks: './bootstrap/hooks.json' }), []);
+  for (const hooks of ['bootstrap/hooks.json', './../hooks.json', './bootstrap', {}]) {
+    assert.match(lintManifest({ ...manifest, hooks }).join(), /"hooks" must be a path/, JSON.stringify(hooks));
+  }
+});
+
 test('the Cursor manifest keeps only the author fields that Cursor accepts', () => {
   const cursor = JSON.parse(renderManifests({ ...manifest, author: { name: 'devemberx', url: 'https://github.com/devemberx' } })['.cursor-plugin/plugin.json']);
   assert.deepEqual(cursor.author, { name: 'devemberx' });

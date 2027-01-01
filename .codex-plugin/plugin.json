@@ -8,5 +8,6 @@
   },
   "homepage": "https://github.com/devemberx/supernova",
   "repository": "https://github.com/devemberx/supernova",
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "hooks": "./bootstrap/hooks.json"
 }
